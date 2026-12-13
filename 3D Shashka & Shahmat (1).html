@@ -1,0 +1,3471 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Shashka &amp; Shahmat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        /* ==========================================================================
+           BASE RESET & MOBILE-FIRST DARK THEME
+           ========================================================================== */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100dvh;
+            background-color: #060911;
+            color: #f8fafc;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* ==========================================================================
+           LOBBY SCREEN (IMAGE 3 EXACT VISUAL LAYOUT)
+           ========================================================================== */
+        .app-shell {
+            width: 100%;
+            max-width: 460px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: 12px 14px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 11px;
+            background: radial-gradient(circle at top, #131c31 0%, #090e1a 68%, #060911 100%);
+            border-left: 1px solid rgba(148, 163, 184, 0.08);
+            border-right: 1px solid rgba(148, 163, 184, 0.08);
+        }
+
+        .sdk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 6px 13px;
+            border-radius: 999px;
+            background: rgba(16, 185, 129, 0.12);
+            border: 1px solid rgba(16, 185, 129, 0.32);
+            color: #34d399;
+            font-size: 12px;
+            font-weight: 700;
+            width: fit-content;
+        }
+
+        .status-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: #10b981;
+            box-shadow: 0 0 8px #10b981;
+        }
+
+        .top-utility-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .lang-group {
+            display: inline-flex;
+            align-items: center;
+            background: #111827;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 14px;
+            padding: 4px;
+            gap: 2px;
+        }
+
+        .lang-btn {
+            border: none;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 7px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+
+        .lang-btn.active {
+            background: #f59e0b;
+            color: #0f172a;
+        }
+
+        .shop-top-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            border-radius: 15px;
+            padding: 7px 12px;
+            background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 900;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(245, 158, 11, 0.28);
+        }
+
+        .shop-coin-stack {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: rgba(15, 23, 42, 0.14);
+            padding: 2px 8px;
+            border-radius: 9px;
+            line-height: 1.05;
+        }
+
+        .shop-coin-num {
+            font-size: 12px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .coin-glyph {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 15px;
+            height: 15px;
+            border-radius: 999px;
+            background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+            border: 1px solid #fef08a;
+            color: #78350f;
+            font-size: 9px;
+            font-weight: 900;
+            flex-shrink: 0;
+        }
+
+        .panel-card {
+            background: #101726;
+            border: 1px solid rgba(148, 163, 184, 0.15);
+            border-radius: 20px;
+            padding: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        }
+
+        .hero-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .hero-crown {
+            font-size: 28px;
+            line-height: 1;
+            filter: drop-shadow(0 3px 6px rgba(251, 191, 36, 0.35));
+        }
+
+        .hero-title {
+            margin: 0;
+            font-size: 21px;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            line-height: 1.15;
+            color: #ffffff;
+            text-transform: uppercase;
+        }
+
+        .hero-sub {
+            margin: 7px 0 0;
+            font-size: 12.5px;
+            color: #cbd5e1;
+            font-weight: 500;
+            line-height: 1.35;
+        }
+
+        .game-type-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 13px;
+            background: #080d18;
+            padding: 5px;
+            border-radius: 16px;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+        }
+
+        .type-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 10px 10px;
+            font-size: 13px;
+            font-weight: 800;
+            color: #e2e8f0;
+            background: transparent;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            line-height: 1.2;
+            transition: background-color 0.14s ease, color 0.14s ease;
+        }
+
+        .type-btn.active {
+            background: #10b981;
+            color: #052e16;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.32);
+        }
+
+        .white-disc-icon {
+            width: 15px;
+            height: 15px;
+            border-radius: 999px;
+            background: #f8fafc;
+            box-shadow: inset 0 -2px 2px rgba(0, 0, 0, 0.25);
+            flex-shrink: 0;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+            color: #fbbf24;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+        }
+
+        .mode-easy-btn {
+            width: 100%;
+            border: none;
+            border-radius: 15px;
+            padding: 12px 14px;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+            margin-bottom: 10px;
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.25);
+        }
+
+        .mode-easy-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .play-pill {
+            background: rgba(255, 255, 255, 0.22);
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 900;
+            letter-spacing: 0.04em;
+        }
+
+        .mode-grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 9px;
+            margin-bottom: 9px;
+        }
+
+        .mode-grid-2:last-child {
+            margin-bottom: 0;
+        }
+
+        .mode-tile {
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            border-radius: 16px;
+            padding: 14px 10px;
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            line-height: 1.25;
+            min-height: 74px;
+            transition: transform 0.1s ease;
+        }
+
+        .mode-tile:active,
+        .mode-easy-btn:active {
+            transform: scale(0.98);
+        }
+
+        .mode-bot-mid {
+            background: #1b2538;
+            color: #7dd3fc;
+        }
+
+        .mode-bot-hard {
+            background: #1b2538;
+            color: #fbbf24;
+        }
+
+        .mode-two-p {
+            background: #4f46e5;
+            color: #ffffff;
+            border-color: rgba(165, 180, 252, 0.35);
+            flex-direction: row;
+        }
+
+        .mode-online {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: rgba(254, 243, 199, 0.45);
+            flex-direction: row;
+        }
+
+        /* ==========================================================================
+           IN-GAME SCREEN (IMAGE 2 EXACT VISUAL LAYOUT)
+           ========================================================================== */
+        .game-shell {
+            width: 100%;
+            max-width: 460px;
+            min-height: 100dvh;
+            margin: 0 auto;
+            padding: 8px 10px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 7px;
+            background: #090e1a;
+        }
+
+        .hud-top-group {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .hud-players {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .player-card {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 10px;
+            border-radius: 15px;
+            background: #11192a;
+            border: 1.5px solid rgba(148, 163, 184, 0.16);
+            min-width: 0;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .player-card.active-turn {
+            border-color: #10b981;
+            box-shadow: 0 0 14px rgba(16, 185, 129, 0.25);
+        }
+
+        .player-meta {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .player-name-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .player-name {
+            font-size: 12px;
+            font-weight: 800;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .rating-tag {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 1px 5px;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .player-cap {
+            font-size: 11px;
+            font-weight: 700;
+            color: #fbbf24;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-top: 1px;
+        }
+
+        .player-card:not(.active-turn) .player-cap {
+            color: #cbd5e1;
+        }
+
+        .avatar-circle {
+            width: 32px;
+            height: 32px;
+            border-radius: 999px;
+            background: #172033;
+            border: 1.5px solid rgba(148, 163, 184, 0.35);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 900;
+            color: #e2e8f0;
+            flex-shrink: 0;
+        }
+
+        .avatar-circle.white-badge {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #cbd5e1);
+            border-color: #f59e0b;
+            color: #0f172a;
+        }
+
+        /* In-game controls row (Coins + Sound toggle + Menyu button ONLY inside game) */
+        .hud-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .hud-left-controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .hud-coin-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 11px;
+            border-radius: 12px;
+            background: #11192a;
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            font-size: 12.5px;
+            font-weight: 900;
+            color: #fbbf24;
+            cursor: pointer;
+        }
+
+        .hud-sound-btn {
+            width: 36px;
+            height: 34px;
+            border-radius: 12px;
+            background: #11192a;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            color: #7dd3fc;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.14s ease, border-color 0.14s ease;
+        }
+
+        .hud-sound-btn.muted {
+            color: #64748b;
+            border-color: rgba(148, 163, 184, 0.14);
+        }
+
+        .hud-menu-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 8px 15px;
+            background: #5b52f0;
+            color: #ffffff;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(91, 82, 240, 0.35);
+        }
+
+        .timer-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+            border-radius: 11px;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            color: #fbbf24;
+            font-size: 12px;
+            font-weight: 900;
+        }
+
+        /* 3D Board Viewport */
+        .board-stage {
+            position: relative;
+            width: 100%;
+            flex: 1 1 auto;
+            min-height: 310px;
+            max-height: 62dvh;
+            border-radius: 18px;
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 42%, #152036 0%, #090e1a 100%);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            touch-action: none;
+        }
+
+        #threeCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            cursor: grab;
+        }
+
+        #threeCanvas:active {
+            cursor: grabbing;
+        }
+
+        /* Compact Top HUD Turn Pill (Moved out of center board, crisp JetBrains Mono font) */
+        .turn-overlay-pill {
+            align-self: center;
+            background: rgba(17, 25, 42, 0.96);
+            border: 1px solid rgba(52, 211, 153, 0.35);
+            border-radius: 999px;
+            padding: 4px 12px;
+            font-family: 'JetBrains Mono', 'Inter', monospace;
+            font-size: 10.5px;
+            font-weight: 800;
+            letter-spacing: 0.06em;
+            color: #34d399;
+            white-space: nowrap;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+            transition: color 0.15s ease, border-color 0.15s ease;
+        }
+
+        .turn-overlay-pill.alert-state {
+            color: #fbbf24;
+            border-color: rgba(251, 191, 36, 0.55);
+        }
+
+        .gesture-hint-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(15, 23, 42, 0.72);
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            border-radius: 999px;
+            padding: 3px 9px;
+            font-size: 9.5px;
+            font-weight: 700;
+            color: #94a3b8;
+            pointer-events: none;
+            z-index: 4;
+        }
+
+        /* Bottom Uniform 3-Card Action Row (Maslahat / Ortga / Kamera) */
+        .hud-bottom-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .bottom-actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            align-items: stretch;
+        }
+
+        .action-card-btn {
+            border: none;
+            border-radius: 16px;
+            padding: 10px 6px;
+            height: 76px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            font-weight: 800;
+            line-height: 1.1;
+            transition: transform 0.1s ease, filter 0.15s ease;
+        }
+
+        .action-card-btn:active {
+            transform: scale(0.97);
+        }
+
+        .action-card-icon {
+            font-size: 16px;
+            line-height: 1;
+        }
+
+        .action-title {
+            font-size: 12.5px;
+            font-weight: 800;
+        }
+
+        .btn-hint {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+            color: #ffffff;
+            box-shadow: 0 5px 14px rgba(16, 185, 129, 0.25);
+        }
+
+        .btn-undo {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+            box-shadow: 0 5px 14px rgba(245, 158, 11, 0.25);
+        }
+
+        .btn-cam {
+            background: #1b2538;
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+        }
+
+        .badge-free {
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 3px 9px;
+            border-radius: 7px;
+            background: #fde047;
+            color: #0f172a;
+            letter-spacing: 0.03em;
+        }
+
+        .badge-ad {
+            font-size: 9.5px;
+            font-weight: 900;
+            padding: 3px 9px;
+            border-radius: 7px;
+            background: #b45309;
+            color: #ffffff;
+            letter-spacing: 0.03em;
+        }
+
+        .badge-cam {
+            font-size: 9.5px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 7px;
+            background: rgba(56, 189, 248, 0.16);
+            color: #7dd3fc;
+        }
+
+        .banner-footer {
+            text-align: center;
+            font-size: 10.5px;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            padding: 3px 0 1px;
+        }
+
+        /* ==========================================================================
+           DIZAYNLAR DO'KONI MODAL (IMAGE 1 EXACT VISUAL LAYOUT)
+           ========================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(3, 7, 18, 0.86);
+            backdrop-filter: blur(5px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px;
+            overflow-y: auto;
+        }
+
+        .shop-modal-card {
+            width: 100%;
+            max-width: 420px;
+            max-height: 92dvh;
+            overflow-y: auto;
+            background: #0d1322;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 24px;
+            padding: 14px 15px 18px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+            position: relative;
+        }
+
+        .shop-top-close-circle {
+            width: 34px;
+            height: 34px;
+            border-radius: 999px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            background: rgba(30, 41, 59, 0.7);
+            color: #cbd5e1;
+            font-size: 15px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            margin-bottom: 4px;
+        }
+
+        .shop-header-grid {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .shop-main-title {
+            margin: 0 0 8px;
+            font-size: 22px;
+            font-weight: 900;
+            line-height: 1.15;
+            color: #ffffff;
+        }
+
+        .vip-promo-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+        }
+
+        .vip-bags-badge {
+            width: 36px;
+            height: 36px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #38bdf8, #3b82f6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .vip-promo-text {
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.4;
+            color: #fbbf24;
+        }
+
+        .shop-right-controls {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .shop-balance-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 13px;
+            background: #172033;
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            font-size: 13px;
+            font-weight: 900;
+            color: #fbbf24;
+        }
+
+        .shop-sq-close {
+            width: 34px;
+            height: 34px;
+            border-radius: 11px;
+            background: #172033;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .ad-reward-banner {
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(120, 53, 15, 0.35) 0%, rgba(49, 26, 46, 0.55) 100%);
+            border: 1px solid rgba(251, 191, 36, 0.28);
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .ad-reward-desc {
+            margin: 0 0 10px;
+            font-size: 12.5px;
+            font-weight: 700;
+            line-height: 1.4;
+            color: #f8fafc;
+        }
+
+        .ad-reward-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 9px 15px;
+            background: linear-gradient(180deg, #fde047 0%, #facc15 100%);
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(250, 204, 21, 0.28);
+        }
+
+        .shop-tabs-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+            background: #070b14;
+            padding: 5px;
+            border-radius: 15px;
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            margin-bottom: 12px;
+        }
+
+        .shop-tab-btn {
+            border: none;
+            border-radius: 11px;
+            padding: 9px 10px;
+            background: transparent;
+            color: #cbd5e1;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .shop-tab-btn.active {
+            background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%);
+            color: #0f172a;
+        }
+
+        .shop-item-card {
+            background: #111827;
+            border: 1.5px solid rgba(148, 163, 184, 0.16);
+            border-radius: 18px;
+            padding: 13px;
+            margin-bottom: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .shop-item-card.equipped-card {
+            border-color: #10b981;
+            background: linear-gradient(180deg, rgba(16, 185, 129, 0.1) 0%, #111827 100%);
+        }
+
+        .shop-card-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .preview-box {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: #1e293b;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            flex-shrink: 0;
+        }
+
+        .piece-swatch-1 {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 2px solid rgba(255, 255, 255, 0.5);
+            transform: translate(-5px, -3px);
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.45);
+        }
+
+        .piece-swatch-2 {
+            width: 24px;
+            height: 24px;
+            border-radius: 999px;
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            transform: translate(5px, 4px);
+            margin-left: -12px;
+            box-shadow: 0 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .board-mini-grid {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            overflow: hidden;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            border: 1.5px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .shop-item-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .item-tag-pill {
+            display: inline-block;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            margin-bottom: 5px;
+        }
+
+        .tag-free {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+        }
+
+        .tag-hit {
+            background: rgba(245, 158, 11, 0.2);
+            color: #fbbf24;
+        }
+
+        .tag-pro {
+            background: rgba(99, 102, 241, 0.22);
+            color: #a5b4fc;
+        }
+
+        .shop-item-title {
+            font-size: 14.5px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .shop-price-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 900;
+        }
+
+        .price-free-text {
+            color: #34d399;
+            text-transform: uppercase;
+        }
+
+        .price-old {
+            color: #64748b;
+            text-decoration: line-through;
+            font-size: 12px;
+        }
+
+        .price-now {
+            color: #fbbf24;
+        }
+
+        .shop-card-bottom {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .shop-cta-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cta-equipped {
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+            color: #34d399;
+        }
+
+        .cta-equip {
+            background: #3b82f6;
+            color: #ffffff;
+        }
+
+        .cta-buy {
+            background: linear-gradient(180deg, #fb923c 0%, #f97316 100%);
+            color: #0f172a;
+            font-weight: 900;
+        }
+
+        .cta-buy:disabled {
+            background: #334155;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+
+        /* ==========================================================================
+           SIMULATED AD OVERLAY, ONLINE MODAL & GAME OVER MODAL
+           ========================================================================== */
+        .compact-modal {
+            width: 100%;
+            max-width: 390px;
+            background: #101726;
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            border-radius: 22px;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+        }
+
+        .spinner-ring {
+            width: 34px;
+            height: 34px;
+            margin: 0 auto 10px;
+            border-radius: 999px;
+            border: 3px solid rgba(16, 185, 129, 0.2);
+            border-top-color: #10b981;
+            animation: spinRing 0.85s linear infinite;
+        }
+
+        @keyframes spinRing {
+            to { transform: rotate(360deg); }
+        }
+
+        .two-col-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .btn-neutral {
+            border: none;
+            border-radius: 12px;
+            background: #1e293b;
+            color: #e2e8f0;
+            font-size: 12.5px;
+            font-weight: 800;
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+
+        .btn-green {
+            border: none;
+            border-radius: 12px;
+            background: #10b981;
+            color: #052e16;
+            font-size: 12.5px;
+            font-weight: 900;
+            padding: 10px 12px;
+            cursor: pointer;
+        }
+
+        .toast-banner {
+            position: fixed;
+            bottom: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1e293b;
+            color: #f8fafc;
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 12px;
+            padding: 9px 15px;
+            font-size: 12px;
+            font-weight: 700;
+            z-index: 95;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+            max-width: 90vw;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- ======================================================================
+         MAIN LOBBY SCREEN (IMAGE 3)
+         ====================================================================== -->
+    <div id="lobbyScreen" class="app-shell">
+        <div class="sdk-pill">
+            <span class="status-dot"></span>
+            <span data-i18n="sdkReady">Yandex SDK: Tayyor</span>
+        </div>
+
+        <div class="top-utility-row">
+            <div class="lang-group" role="group" aria-label="Language">
+                <button class="lang-btn active" data-lang="uz" type="button">UZ</button>
+                <button class="lang-btn" data-lang="ru" type="button">RU</button>
+                <button class="lang-btn" data-lang="en" type="button">EN</button>
+            </div>
+
+            <button id="openShopLobbyBtn" class="shop-top-btn" type="button">
+                <span style="font-size:17px;">&#128717;&#65039;</span>
+                <span data-i18n="shopBtn">Do'kon</span>
+                <span class="shop-coin-stack">
+                    <span id="lobbyCoinCount" class="shop-coin-num">250</span>
+                    <span class="coin-glyph">&#127963;</span>
+                </span>
+            </button>
+        </div>
+
+        <div class="panel-card">
+            <div class="hero-header">
+                <div class="hero-crown">&#128081;</div>
+                <h1 class="hero-title" data-i18n="heroTitle">3D SHASHKA &amp; SHAHMAT</h1>
+            </div>
+            <p class="hero-sub" data-i18n="heroSub">PUBG Lobbisi &bull; 30s Taymer &bull; Pullik Dizaynlar</p>
+
+            <div class="game-type-toggle" role="group" aria-label="Game Type">
+                <button id="typeShashkaBtn" class="type-btn active" type="button">
+                    <span class="white-disc-icon"></span>
+                    <span data-i18n="typeShashka">3D Shashka</span>
+                </button>
+                <button id="typeShahmatBtn" class="type-btn" type="button">
+                    <span style="font-size:15px;">&#9823;</span>
+                    <span data-i18n="typeShahmat">3D Shahmat</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="panel-card">
+            <div class="section-label" data-i18n="modesTitle">O'YIN REJIMLARI</div>
+
+            <button id="modeEasyBtn" class="mode-easy-btn" type="button">
+                <span class="mode-easy-left">
+                    <span>&#127793;</span>
+                    <span data-i18n="modeEasy">Bot &ndash; Oson</span>
+                </span>
+                <span class="play-pill" data-i18n="playBtn">O'YNASH</span>
+            </button>
+
+            <div class="mode-grid-2">
+                <button id="modeMedBtn" class="mode-tile mode-bot-mid" type="button">
+                    <span style="font-size:17px;">&#9878;&#65039;</span>
+                    <span data-i18n="modeMed">Bot &ndash; O'rtacha</span>
+                </button>
+                <button id="modeHardBtn" class="mode-tile mode-bot-hard" type="button">
+                    <span style="font-size:17px;">&#129504;</span>
+                    <span data-i18n="modeHard">Bot &ndash; Qiyin</span>
+                </button>
+            </div>
+
+            <div class="mode-grid-2">
+                <button id="modeTwoBtn" class="mode-tile mode-two-p" type="button">
+                    <span style="font-size:16px;">&#128101;</span>
+                    <span data-i18n="modeTwo">2 Kishilik</span>
+                </button>
+                <button id="modeOnlineBtn" class="mode-tile mode-online" type="button">
+                    <span style="font-size:16px;">&#9201;&#65039;</span>
+                    <span data-i18n="modeOnline">Onlayn (30s)</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         IN-GAME SCREEN (IMAGE 2 & IMAGE 4)
+         ====================================================================== -->
+    <div id="gameScreen" class="game-shell hidden">
+        <div class="hud-top-group">
+            <div class="hud-players">
+                <div id="whitePlayerCard" class="player-card active-turn">
+                    <div class="avatar-circle white-badge">OQ</div>
+                    <div class="player-meta">
+                        <div class="player-name-row">
+                            <span id="whitePlayerName" class="player-name">Siz</span>
+                        </div>
+                        <div id="whiteCapturedText" class="player-cap">Yutilgan: 0/12</div>
+                    </div>
+                </div>
+
+                <div id="blackPlayerCard" class="player-card">
+                    <div class="avatar-circle">QR</div>
+                    <div class="player-meta">
+                        <div class="player-name-row">
+                            <span id="blackPlayerName" class="player-name">Bot (O'rtacha)</span>
+                            <span id="opponentRatingBadge" class="rating-tag hidden">1181</span>
+                        </div>
+                        <div id="blackCapturedText" class="player-cap">Yutilgan: 0/12</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- In-Game Controls: Coins + Sound Toggle (ONLY in game) + Timer + Menyu -->
+            <div class="hud-controls-row">
+                <div class="hud-left-controls">
+                    <button id="hudCoinBtn" class="hud-coin-chip" type="button">
+                        <span class="coin-glyph">&#127963;</span>
+                        <span id="hudCoinCount">250</span>
+                    </button>
+                    <button id="inGameSoundBtn" class="hud-sound-btn" type="button" aria-label="Sound">&#128266;</button>
+                    <div id="onlineTimerPill" class="timer-pill hidden">&#9201; <span id="timerSecText">30</span>s</div>
+                </div>
+
+                <button id="backToMenuBtn" class="hud-menu-btn" type="button" data-i18n="menuBtn">Menyu</button>
+            </div>
+
+            <div id="turnOverlayPill" class="turn-overlay-pill">SIZNING YURISHINGIZ (OQ)</div>
+        </div>
+
+        <!-- Interactive 3D Board Viewport -->
+        <div class="board-stage">
+            <canvas id="threeCanvas"></canvas>
+            <div class="gesture-hint-badge" data-i18n="dragZoomHint">360&deg; Aylantirish &bull; Zoom</div>
+        </div>
+
+        <!-- Bottom Uniform 3-Card Action Row (Maslahat / Ortga / Kamera) -->
+            <div class="bottom-actions">
+                <button id="hintBtn" class="action-card-btn btn-hint" type="button">
+                    <span class="action-card-icon">&#128161;</span>
+                    <span class="action-title" data-i18n="hintBtn">Maslahat</span>
+                    <span class="badge-free" data-i18n="freeBadge">BEPUL</span>
+                </button>
+
+                <button id="undoBtn" class="action-card-btn btn-undo" type="button">
+                    <span class="action-card-icon">&#8617;&#65039;</span>
+                    <span class="action-title" data-i18n="undoBtn">Ortga</span>
+                    <span class="badge-ad" data-i18n="adBadge">REKLAMA</span>
+                </button>
+
+                <button id="cameraBtn" class="action-card-btn btn-cam" type="button">
+                    <span class="action-card-icon">&#127909;</span>
+                    <span class="action-title" data-i18n="cameraBtn">Kamera</span>
+                    <span id="cameraPresetBadge" class="badge-cam">3D Burchak</span>
+                </button>
+            </div>
+
+            <div class="banner-footer" data-i18n="adBannerFooter">YANDEX GAMES REKLAMA BANNERI</div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         DIZAYNLAR DO'KONI MODAL (IMAGE 1 EXACT VISUAL LAYOUT)
+         ====================================================================== -->
+    <div id="shopModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="shop-modal-card">
+            <button id="shopTopCircleClose" class="shop-top-close-circle" type="button">&times;</button>
+
+            <div class="shop-header-grid">
+                <div>
+                    <h2 class="shop-main-title" data-i18n="shopTitle">Dizaynlar Do'koni</h2>
+                    <div class="vip-promo-row">
+                        <div class="vip-bags-badge">&#128717;&#65039;</div>
+                        <div class="vip-promo-text" data-i18n="vipPromo">
+                            &#128293; VIP Aksiya: Pullik taxta va donachalar bilan o'yin yanada chiroyli!
+                        </div>
+                    </div>
+                </div>
+
+                <div class="shop-right-controls">
+                    <div class="shop-balance-pill">
+                        <span class="coin-glyph">&#127963;</span>
+                        <span id="shopCoinCount">250</span>
+                    </div>
+                    <button id="shopSquareClose" class="shop-sq-close" type="button">&times;</button>
+                </div>
+            </div>
+
+            <div class="ad-reward-banner">
+                <p class="ad-reward-desc" data-i18n="adRewardDesc">
+                    &#127873; Reklama ko'rib +100 &#129689; tanga oling va pullik dizaynlarni oching!
+                </p>
+                <button id="watchAdCoinsBtn" class="ad-reward-btn" type="button">
+                    <span>&#127916;</span>
+                    <span>+100</span>
+                    <span class="coin-glyph">&#127963;</span>
+                </button>
+            </div>
+
+            <div class="shop-tabs-bar">
+                <button id="tabBoardsBtn" class="shop-tab-btn" type="button">
+                    <span>&#9823;</span>
+                    <span data-i18n="tabBoards">Taxtalar</span>
+                </button>
+                <button id="tabPiecesBtn" class="shop-tab-btn active" type="button">
+                    <span>&#128081;</span>
+                    <span data-i18n="tabPieces">Donachalar</span>
+                </button>
+            </div>
+
+            <div id="shopItemsContainer"></div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         SIMULATED REWARDED AD OVERLAY
+         ====================================================================== -->
+    <div id="adOverlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="compact-modal">
+            <div class="spinner-ring"></div>
+            <h3 style="margin:0 0 6px;font-size:16px;font-weight:900;color:#fbbf24;" data-i18n="adPlayingTitle">Reklama ko'rsatilmoqda...</h3>
+            <p id="adCountdownText" style="margin:0;font-size:12.5px;color:#cbd5e1;">Mukofot tayyorlanmoqda (2s)</p>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         ONLINE MATCHMAKING MODAL
+         ====================================================================== -->
+    <div id="onlineModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="compact-modal">
+            <div id="onlineSpinner" class="spinner-ring"></div>
+            <h3 id="onlineTitleText" style="margin:0 0 6px;font-size:16px;font-weight:900;color:#ffffff;" data-i18n="onlineSearching">Onlayn raqib qidirilmoqda...</h3>
+            <p id="onlineSubText" style="margin:0;font-size:12.5px;color:#94a3b8;">30s Blitz &bull; Reytingli o'yin</p>
+            <div class="two-col-actions">
+                <button id="cancelOnlineBtn" class="btn-neutral" type="button" data-i18n="cancelBtn">Bekor qilish</button>
+                <button id="startOnlineNowBtn" class="btn-green" type="button" data-i18n="startNowBtn">Hozir boshlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         GAME OVER MODAL
+         ====================================================================== -->
+    <div id="gameOverModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+        <div class="compact-modal">
+            <div id="gameOverEmoji" style="font-size:36px;margin-bottom:6px;">&#127942;</div>
+            <h3 id="gameOverTitle" style="margin:0 0 6px;font-size:19px;font-weight:900;color:#ffffff;">G'alaba!</h3>
+            <p id="gameOverDesc" style="margin:0 0 10px;font-size:12.5px;color:#cbd5e1;">Siz raqibni mag'lub etdingiz!</p>
+            <div id="gameOverCoinsBadge" style="display:inline-block;padding:5px 12px;border-radius:999px;background:rgba(16,185,129,0.18);color:#34d399;font-size:12px;font-weight:900;">+50 Tanga</div>
+            <div class="two-col-actions">
+                <button id="gameOverMenuBtn" class="btn-neutral" type="button" data-i18n="menuBtn">Menyu</button>
+                <button id="gameOverRematchBtn" class="btn-green" type="button" data-i18n="rematchBtn">Qayta o'ynash</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastBanner" class="toast-banner hidden"></div>
+
+    <!-- ======================================================================
+         COMPLETE GAME, SHOP, LOCALIZATION & 3D THREE.JS ENGINE SCRIPT
+         ====================================================================== -->
+    <script>
+    (function () {
+        'use strict';
+
+        /* ======================================================================
+           1. MULTILINGUAL DICTIONARY (UZ / RU / EN)
+           ====================================================================== */
+        const I18N = {
+            uz: {
+                sdkReady: 'Yandex SDK: Tayyor',
+                shopBtn: "Do'kon",
+                heroTitle: '3D SHASHKA & SHAHMAT',
+                heroSub: 'PUBG Lobbisi • 30s Taymer • Pullik Dizaynlar',
+                typeShashka: '3D Shashka',
+                typeShahmat: '3D Shahmat',
+                modesTitle: "O'YIN REJIMLARI",
+                modeEasy: 'Bot – Oson',
+                playBtn: "O'YNASH",
+                modeMed: "Bot – O'rtacha",
+                modeHard: 'Bot – Qiyin',
+                modeTwo: '2 Kishilik',
+                modeOnline: 'Onlayn (30s)',
+                youLabel: 'Siz',
+                capturedFmt: 'Yutilgan',
+                menuBtn: 'Menyu',
+                dragZoomHint: '360° Aylantirish • Zoom',
+                hintBtn: 'Maslahat',
+                freeBadge: 'BEPUL',
+                undoBtn: 'Ortga',
+                adBadge: 'REKLAMA',
+                cameraBtn: 'Kamera',
+                camPreset0: '3D Burchak',
+                camPreset1: 'Tepadan',
+                camPreset2: 'Yondan',
+                adBannerFooter: 'YANDEX GAMES REKLAMA BANNERI',
+                shopTitle: "Dizaynlar Do'koni",
+                vipPromo: "🔥 VIP Aksiya: Pullik taxta va donachalar bilan o'yin yanada chiroyli!",
+                adRewardDesc: "🎁 Reklama ko'rib +100 🪙 tanga oling va pullik dizaynlarni oching!",
+                tabBoards: 'Taxtalar',
+                tabPieces: 'Donachalar',
+                tagFree: 'Bepul',
+                tagHit: 'HIT • -25%',
+                tagPro: 'VIP',
+                priceFree: 'BEPUL',
+                btnEquipped: '✓ Tanlangan',
+                btnEquip: 'Tanlash',
+                btnBuy: 'Sotib olish',
+                turnWhiteYou: 'SIZNING YURISHINGIZ (OQ)',
+                turnBlackBot: 'BOT YURMOQDA (QORA)...',
+                turnWhiteP1: "1-O'YINCHI (OQ)",
+                turnBlackP2: "2-O'YINCHI (QORA)",
+                turnBlackOnline: 'RAQIB YURMOQDA (QORA)...',
+                mustCaptureMsg: "Majburiy urish! Urish mumkin bo'lgan donani tanlang.",
+                checkMsg: 'SHOH! Shohni himoya qiling!',
+                hintShownMsg: "Eng yaxshi yurish ko'rsatildi!",
+                undoDoneMsg: 'Oxirgi yurish qaytarildi!',
+                undoEmptyMsg: 'Qaytarish uchun yurish yo‘q',
+                soundOnMsg: 'Ovoz yoqildi',
+                soundOffMsg: "Ovoz o'chirildi",
+                adPlayingTitle: 'Reklama ko‘rsatilmoqda...',
+                onlineSearching: 'Onlayn raqib qidirilmoqda...',
+                onlineFound: 'Raqib topildi: Aziz_King (1181)!',
+                cancelBtn: 'Bekor qilish',
+                startNowBtn: 'Hozir boshlash',
+                rematchBtn: "Qayta o'ynash",
+                winTitle: "G'alaba!",
+                lossTitle: "Mag'lubiyat",
+                drawTitle: 'Durang',
+                winReason: "Tabriklaymiz! Siz barcha raqib donalarini yutdingiz.",
+                lossReason: "Raqib barcha donalaringizni yutdi.",
+                checkmateWin: "Shoh va mot! Siz g'alaba qozondingiz.",
+                checkmateLoss: "Shoh va mot! Raqib g'olib bo'ldi.",
+                timeoutLoss: "Vaqt tugadi (30s)! Raqib g'alaba qozondi.",
+                drawReason: "Yurishlar qolmadi — durang!"
+            },
+            ru: {
+                sdkReady: 'Yandex SDK: Готов',
+                shopBtn: 'Магазин',
+                heroTitle: '3D ШАШКИ & ШАХМАТЫ',
+                heroSub: 'Лобби PUBG • Таймер 30с • Платные Дизайны',
+                typeShashka: '3D Шашки',
+                typeShahmat: '3D Шахматы',
+                modesTitle: 'РЕЖИМЫ ИГРЫ',
+                modeEasy: 'Бот – Лёгкий',
+                playBtn: 'ИГРАТЬ',
+                modeMed: 'Бот – Средний',
+                modeHard: 'Бот – Сложный',
+                modeTwo: '2 Игрока',
+                modeOnline: 'Онлайн (30с)',
+                youLabel: 'Вы',
+                capturedFmt: 'Срублено',
+                menuBtn: 'Меню',
+                dragZoomHint: 'Вращение 360° • Зум',
+                hintBtn: 'Подсказка',
+                freeBadge: 'БЕСПЛАТНО',
+                undoBtn: 'Назад',
+                adBadge: 'РЕКЛАМА',
+                cameraBtn: 'Камера',
+                camPreset0: '3D Угол',
+                camPreset1: 'Сверху',
+                camPreset2: 'Сбоку',
+                adBannerFooter: 'РЕКЛАМНЫЙ БАННЕР YANDEX GAMES',
+                shopTitle: 'Магазин Дизайнов',
+                vipPromo: '🔥 VIP Акция: С платными досками и фишками игра ещё красивее!',
+                adRewardDesc: '🎁 Посмотрите рекламу, получите +100 🪙 монет и откройте дизайны!',
+                tabBoards: 'Доски',
+                tabPieces: 'Фишки',
+                tagFree: 'Бесплатно',
+                tagHit: 'ХИТ • -25%',
+                tagPro: 'VIP',
+                priceFree: 'БЕСПЛАТНО',
+                btnEquipped: '✓ Выбрано',
+                btnEquip: 'Выбрать',
+                btnBuy: 'Купить',
+                turnWhiteYou: 'ВАШ ХОД (БЕЛЫЕ)',
+                turnBlackBot: 'ХОД БОТА (ЧЁРНЫЕ)...',
+                turnWhiteP1: 'ХОД ИГРОКА 1 (БЕЛЫЕ)',
+                turnBlackP2: 'ХОД ИГРОКА 2 (ЧЁРНЫЕ)',
+                turnBlackOnline: 'ХОД СОПЕРНИКА (ЧЁРНЫЕ)...',
+                mustCaptureMsg: 'Обязательное взятие! Выберите бьющую фигуру.',
+                checkMsg: 'ШАХ! Защитите короля!',
+                hintShownMsg: 'Лучший ход подсвечен!',
+                undoDoneMsg: 'Последний ход отменён!',
+                undoEmptyMsg: 'Нет ходов для отмены',
+                soundOnMsg: 'Звук включён',
+                soundOffMsg: 'Звук выключен',
+                adPlayingTitle: 'Просмотр рекламы...',
+                onlineSearching: 'Поиск онлайн-соперника...',
+                onlineFound: 'Соперник найден: Aziz_King (1181)!',
+                cancelBtn: 'Отмена',
+                startNowBtn: 'Начать сейчас',
+                rematchBtn: 'Реванш',
+                winTitle: 'Победа!',
+                lossTitle: 'Поражение',
+                drawTitle: 'Ничья',
+                winReason: 'Поздравляем! Вы срубили все фигуры соперника.',
+                lossReason: 'Соперник срубил все ваши фигуры.',
+                checkmateWin: 'Шах и мат! Вы победили.',
+                checkmateLoss: 'Шах и мат! Победил соперник.',
+                timeoutLoss: 'Время вышло (30с)! Соперник победил.',
+                drawReason: 'Нет доступных ходов — ничья!'
+            },
+            en: {
+                sdkReady: 'Yandex SDK: Ready',
+                shopBtn: 'Shop',
+                heroTitle: '3D CHECKERS & CHESS',
+                heroSub: 'PUBG Lobby • 30s Timer • Premium Designs',
+                typeShashka: '3D Checkers',
+                typeShahmat: '3D Chess',
+                modesTitle: 'GAME MODES',
+                modeEasy: 'Bot – Easy',
+                playBtn: 'PLAY',
+                modeMed: 'Bot – Medium',
+                modeHard: 'Bot – Hard',
+                modeTwo: '2 Players',
+                modeOnline: 'Online (30s)',
+                youLabel: 'You',
+                capturedFmt: 'Captured',
+                menuBtn: 'Menu',
+                dragZoomHint: '360° Rotate • Zoom',
+                hintBtn: 'Hint',
+                freeBadge: 'FREE',
+                undoBtn: 'Undo',
+                adBadge: 'AD',
+                cameraBtn: 'Camera',
+                camPreset0: '3D Angle',
+                camPreset1: 'Top View',
+                camPreset2: 'Side View',
+                adBannerFooter: 'YANDEX GAMES AD BANNER',
+                shopTitle: 'Designs Shop',
+                vipPromo: '🔥 VIP Promo: Premium boards & pieces make the game look even better!',
+                adRewardDesc: '🎁 Watch a short ad to get +100 🪙 coins and unlock designs!',
+                tabBoards: 'Boards',
+                tabPieces: 'Pieces',
+                tagFree: 'Free',
+                tagHit: 'HIT • -25%',
+                tagPro: 'VIP',
+                priceFree: 'FREE',
+                btnEquipped: '✓ Selected',
+                btnEquip: 'Select',
+                btnBuy: 'Buy',
+                turnWhiteYou: 'YOUR TURN (WHITE)',
+                turnBlackBot: 'BOT THINKING (BLACK)...',
+                turnWhiteP1: 'PLAYER 1 TURN (WHITE)',
+                turnBlackP2: 'PLAYER 2 TURN (BLACK)',
+                turnBlackOnline: 'OPPONENT TURN (BLACK)...',
+                mustCaptureMsg: 'Mandatory capture! Choose a capturing piece.',
+                checkMsg: 'CHECK! Protect your king!',
+                hintShownMsg: 'Best move highlighted!',
+                undoDoneMsg: 'Last turn undone!',
+                undoEmptyMsg: 'No moves to undo',
+                soundOnMsg: 'Sound enabled',
+                soundOffMsg: 'Sound muted',
+                adPlayingTitle: 'Playing Rewarded Ad...',
+                onlineSearching: 'Searching for online opponent...',
+                onlineFound: 'Opponent found: Aziz_King (1181)!',
+                cancelBtn: 'Cancel',
+                startNowBtn: 'Start Now',
+                rematchBtn: 'Rematch',
+                winTitle: 'Victory!',
+                lossTitle: 'Defeat',
+                drawTitle: 'Draw',
+                winReason: 'Congratulations! You captured all opponent pieces.',
+                lossReason: 'Your opponent captured all your pieces.',
+                checkmateWin: 'Checkmate! You won the match.',
+                checkmateLoss: 'Checkmate! Your opponent won.',
+                timeoutLoss: 'Time ran out (30s)! Opponent wins.',
+                drawReason: 'No legal moves left — draw!'
+            }
+        };
+
+        /* ======================================================================
+           2. SHOP ITEMS: 5 BOARD DESIGNS & 5 PIECE COLOR SETS (MATCHING IMAGES 1, 2, 4)
+           ====================================================================== */
+        const BOARD_DESIGNS = [
+            {
+                id: 'classic_wood',
+                name: { uz: "Klassik Yog'och", ru: 'Классическое Дерево', en: 'Classic Wood' },
+                tagType: 'free',
+                oldPrice: null,
+                price: 0,
+                lightHex: 0xf8f3e3,
+                darkHex: 0x8b4a1e,
+                frameHex: 0x4b260d,
+                lightCss: '#f8f3e3',
+                darkCss: '#8b4a1e'
+            },
+            {
+                id: 'tournament_green',
+                name: { uz: 'Turnir Yashil', ru: 'Турнирный Зелёный', en: 'Tournament Green' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 100,
+                lightHex: 0xffffff,
+                darkHex: 0x157347,
+                frameHex: 0x0b3d26,
+                lightCss: '#ffffff',
+                darkCss: '#157347'
+            },
+            {
+                id: 'royal_marble',
+                name: { uz: 'Qirollik Marmar', ru: 'Королевский Мрамор', en: 'Royal Marble' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 150,
+                lightHex: 0xe2e8f0,
+                darkHex: 0x1e293b,
+                frameHex: 0x0f172a,
+                lightCss: '#e2e8f0',
+                darkCss: '#1e293b'
+            },
+            {
+                id: 'gold_obsidian_board',
+                name: { uz: 'Oltin & Obsidian', ru: 'Золото и Обсидиан', en: 'Gold & Obsidian' },
+                tagType: 'hit',
+                oldPrice: 270,
+                price: 200,
+                lightHex: 0xfde68a,
+                darkHex: 0x111827,
+                frameHex: 0x78350f,
+                lightCss: '#fde68a',
+                darkCss: '#111827'
+            },
+            {
+                id: 'cyber_neon_board',
+                name: { uz: 'Kiber Neon', ru: 'Кибер Неон', en: 'Cyber Neon' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 250,
+                lightHex: 0xbae6fd,
+                darkHex: 0x1e3a8a,
+                frameHex: 0x090d16,
+                lightCss: '#bae6fd',
+                darkCss: '#1e3a8a'
+            }
+        ];
+
+        const PIECE_DESIGNS = [
+            {
+                id: 'classic_pieces',
+                name: { uz: 'Klassik Donachalar', ru: 'Классические Фишки', en: 'Classic Pieces' },
+                tagType: 'free',
+                oldPrice: null,
+                price: 0,
+                whiteBody: 0xf8fafc,
+                whiteRing: 0xd97706,
+                blackBody: 0x1e242d,
+                blackRing: 0x94a3b8,
+                swatch1: '#f8fafc',
+                swatch2: '#334155'
+            },
+            {
+                id: 'gold_obsidian_pieces',
+                name: { uz: 'Oltin & Obsidian', ru: 'Золото и Обсидиан', en: 'Gold & Obsidian' },
+                tagType: 'hit',
+                oldPrice: 270,
+                price: 200,
+                whiteBody: 0xfacc15,
+                whiteRing: 0x78350f,
+                blackBody: 0x0f172a,
+                blackRing: 0xfbbf24,
+                swatch1: '#facc15',
+                swatch2: '#1f2937'
+            },
+            {
+                id: 'ruby_emerald_pieces',
+                name: { uz: 'Yoqut & Zumrad', ru: 'Рубин и Изумруд', en: 'Ruby & Emerald' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 150,
+                whiteBody: 0xef4444,
+                whiteRing: 0xfef08a,
+                blackBody: 0x059669,
+                blackRing: 0xa7f3d0,
+                swatch1: '#ef4444',
+                swatch2: '#059669'
+            },
+            {
+                id: 'sapphire_silver_pieces',
+                name: { uz: 'Safir & Kumush', ru: 'Сапфир и Серебро', en: 'Sapphire & Silver' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 180,
+                whiteBody: 0xe2e8f0,
+                whiteRing: 0x3b82f6,
+                blackBody: 0x1d4ed8,
+                blackRing: 0xe0f2fe,
+                swatch1: '#e2e8f0',
+                swatch2: '#1d4ed8'
+            },
+            {
+                id: 'amethyst_bronze_pieces',
+                name: { uz: 'Binafsha & Bronza', ru: 'Аметист и Бронза', en: 'Amethyst & Bronze' },
+                tagType: 'pro',
+                oldPrice: null,
+                price: 220,
+                whiteBody: 0xfbbf24,
+                whiteRing: 0x92400e,
+                blackBody: 0x6d28d9,
+                blackRing: 0xfde68a,
+                swatch1: '#fbbf24',
+                swatch2: '#6d28d9'
+            }
+        ];
+
+        const STORAGE_KEY = 'shashka_shahmat_3d_pro_v2';
+
+        function loadState() {
+            const defaults = {
+                lang: 'uz',
+                coins: 250,
+                unlockedBoards: ['classic_wood'],
+                unlockedPieces: ['classic_pieces'],
+                selectedBoard: 'classic_wood',
+                selectedPieces: 'classic_pieces',
+                soundOn: true
+            };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return defaults;
+                const parsed = JSON.parse(raw);
+                return {
+                    ...defaults,
+                    ...parsed,
+                    unlockedBoards: Array.isArray(parsed.unlockedBoards) ? parsed.unlockedBoards : defaults.unlockedBoards,
+                    unlockedPieces: Array.isArray(parsed.unlockedPieces) ? parsed.unlockedPieces : defaults.unlockedPieces
+                };
+            } catch (_) {
+                return defaults;
+            }
+        }
+
+        const appState = loadState();
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (_) {}
+        }
+
+        function t(key) {
+            const dict = I18N[appState.lang] || I18N.uz;
+            return dict[key] !== undefined ? dict[key] : (I18N.uz[key] || key);
+        }
+
+        /* ======================================================================
+           3. IN-GAME WEB AUDIO SYNTHESIZER (ONLY PLAYS INSIDE GAME WHEN ENABLED)
+           ====================================================================== */
+        let audioCtx = null;
+        function playGameSound(kind) {
+            const inGame = !document.getElementById('gameScreen').classList.contains('hidden');
+            if (!inGame || !appState.soundOn) return;
+            try {
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (Ctx) audioCtx = new Ctx();
+                }
+                if (!audioCtx) return;
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                const now = audioCtx.currentTime;
+
+                if (kind === 'select') {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(620, now);
+                    osc.frequency.exponentialRampToValueAtTime(840, now + 0.045);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.055);
+                } else if (kind === 'move') {
+                    // Crisp wooden/stone landing tap (pitched body + short noise transient)
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(210, now);
+                    osc.frequency.exponentialRampToValueAtTime(82, now + 0.085);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.095);
+
+                    const clickOsc = audioCtx.createOscillator();
+                    const clickGain = audioCtx.createGain();
+                    clickOsc.connect(clickGain);
+                    clickGain.connect(audioCtx.destination);
+                    clickOsc.type = 'sine';
+                    clickOsc.frequency.setValueAtTime(980, now);
+                    clickOsc.frequency.exponentialRampToValueAtTime(320, now + 0.025);
+                    clickGain.gain.setValueAtTime(0.09, now);
+                    clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+                    clickOsc.start(now);
+                    clickOsc.stop(now + 0.035);
+                } else if (kind === 'capture') {
+                    // Punchy double-pop impact for jumping/capturing an opponent piece
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(68, now + 0.14);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+
+                    const pop = audioCtx.createOscillator();
+                    const popGain = audioCtx.createGain();
+                    pop.connect(popGain);
+                    popGain.connect(audioCtx.destination);
+                    pop.type = 'triangle';
+                    pop.frequency.setValueAtTime(540, now + 0.03);
+                    pop.frequency.exponentialRampToValueAtTime(880, now + 0.11);
+                    popGain.gain.setValueAtTime(0.12, now + 0.03);
+                    popGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    pop.start(now + 0.03);
+                    pop.stop(now + 0.13);
+                } else if (kind === 'promote') {
+                    // Royal crown promotion chime
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sine';
+                        const startT = now + idx * 0.06;
+                        o.frequency.setValueAtTime(freq, startT);
+                        g.gain.setValueAtTime(0.11, startT);
+                        g.gain.exponentialRampToValueAtTime(0.001, startT + 0.18);
+                        o.start(startT);
+                        o.stop(startT + 0.19);
+                    });
+                } else if (kind === 'win') {
+                    // Victory fanfare
+                    const notes = [523.25, 659.25, 783.99, 1046.5];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        const startT = now + idx * 0.09;
+                        const dur = idx === notes.length - 1 ? 0.34 : 0.14;
+                        o.frequency.setValueAtTime(freq, startT);
+                        g.gain.setValueAtTime(0.15, startT);
+                        g.gain.exponentialRampToValueAtTime(0.001, startT + dur);
+                        o.start(startT);
+                        o.stop(startT + dur + 0.02);
+                    });
+                } else if (kind === 'loss') {
+                    // Descending defeat tones
+                    const notes = [392.0, 349.23, 311.13, 261.63];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'sawtooth';
+                        const startT = now + idx * 0.11;
+                        o.frequency.setValueAtTime(freq, startT);
+                        g.gain.setValueAtTime(0.08, startT);
+                        g.gain.exponentialRampToValueAtTime(0.001, startT + 0.22);
+                        o.start(startT);
+                        o.stop(startT + 0.24);
+                    });
+                }
+            } catch (_) {}
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const el = document.getElementById('toastBanner');
+            el.textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => el.classList.add('hidden'), 2200);
+        }
+
+        /* ======================================================================
+           4. GAME LOGIC: SHASHKA (CHECKERS) & SHAHMAT (CHESS)
+           ====================================================================== */
+        const session = {
+            gameType: 'shashka', // 'shashka' | 'shahmat'
+            mode: 'med', // 'easy' | 'med' | 'hard' | 'two' | 'online'
+            board: null,
+            turn: 'w',
+            selected: null,
+            legalMoves: [],
+            hintMove: null,
+            history: [],
+            whiteCaptured: 0,
+            blackCaptured: 0,
+            isOver: false,
+            isAnimating: false,
+            botTimer: null,
+            turnTimer: null,
+            timeLeft: 30
+        };
+
+        function createShashkaBoard() {
+            const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if ((r + c) % 2 === 1) b[r][c] = { side: 'b', king: false };
+                }
+            }
+            for (let r = 5; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if ((r + c) % 2 === 1) b[r][c] = { side: 'w', king: false };
+                }
+            }
+            return b;
+        }
+
+        function createShahmatBoard() {
+            const b = Array.from({ length: 8 }, () => Array(8).fill(null));
+            const back = ['r', 'n', 'b', 'q', 'k', 'b', 'n', 'r'];
+            for (let c = 0; c < 8; c++) {
+                b[0][c] = { side: 'b', type: back[c] };
+                b[1][c] = { side: 'b', type: 'p' };
+                b[6][c] = { side: 'w', type: 'p' };
+                b[7][c] = { side: 'w', type: back[c] };
+            }
+            return b;
+        }
+
+        function cloneBoard(b) {
+            return b.map((row) => row.map((cell) => (cell ? { ...cell } : null)));
+        }
+
+        function inBounds(r, c) {
+            return r >= 0 && r < 8 && c >= 0 && c < 8;
+        }
+
+        // Shashka capture generator (supports multi-jumps & flying kings)
+        function getShashkaCaptures(board, r, c, piece, visited) {
+            const results = [];
+            const enemy = piece.side === 'w' ? 'b' : 'w';
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+            for (const [dr, dc] of dirs) {
+                if (!piece.king) {
+                    const mr = r + dr;
+                    const mc = c + dc;
+                    const lr = r + dr * 2;
+                    const lc = c + dc * 2;
+                    const key = `${mr},${mc}`;
+                    if (
+                        inBounds(lr, lc) &&
+                        !visited.has(key) &&
+                        board[mr][mc] &&
+                        board[mr][mc].side === enemy &&
+                        !board[lr][lc]
+                    ) {
+                        const nb = cloneBoard(board);
+                        nb[r][c] = null;
+                        nb[mr][mc] = null;
+                        const promoted = (piece.side === 'w' && lr === 0) || (piece.side === 'b' && lr === 7);
+                        const moved = { side: piece.side, king: piece.king || promoted };
+                        nb[lr][lc] = moved;
+
+                        const nextVis = new Set(visited);
+                        nextVis.add(key);
+
+                        const sub = getShashkaCaptures(nb, lr, lc, moved, nextVis);
+                        if (sub.length > 0) {
+                            for (const s of sub) {
+                                results.push({
+                                    fromR: r, fromC: c, toR: s.toR, toC: s.toC,
+                                    captures: [{ r: mr, c: mc }, ...s.captures],
+                                    promotes: s.promotes || promoted
+                                });
+                            }
+                        } else {
+                            results.push({
+                                fromR: r, fromC: c, toR: lr, toC: lc,
+                                captures: [{ r: mr, c: mc }],
+                                promotes: promoted
+                            });
+                        }
+                    }
+                } else {
+                    let nr = r + dr;
+                    let nc = c + dc;
+                    let enemyPos = null;
+                    while (inBounds(nr, nc)) {
+                        const cell = board[nr][nc];
+                        if (!cell) {
+                            if (enemyPos) {
+                                const key = `${enemyPos.r},${enemyPos.c}`;
+                                if (!visited.has(key)) {
+                                    const nb = cloneBoard(board);
+                                    nb[r][c] = null;
+                                    nb[enemyPos.r][enemyPos.c] = null;
+                                    const moved = { side: piece.side, king: true };
+                                    nb[nr][nc] = moved;
+                                    const nextVis = new Set(visited);
+                                    nextVis.add(key);
+
+                                    const sub = getShashkaCaptures(nb, nr, nc, moved, nextVis);
+                                    if (sub.length > 0) {
+                                        for (const s of sub) {
+                                            results.push({
+                                                fromR: r, fromC: c, toR: s.toR, toC: s.toC,
+                                                captures: [enemyPos, ...s.captures],
+                                                promotes: true
+                                            });
+                                        }
+                                    } else {
+                                        results.push({
+                                            fromR: r, fromC: c, toR: nr, toC: nc,
+                                            captures: [enemyPos],
+                                            promotes: true
+                                        });
+                                    }
+                                }
+                            }
+                        } else {
+                            if (cell.side === piece.side || enemyPos) break;
+                            enemyPos = { r: nr, c: nc };
+                        }
+                        nr += dr;
+                        nc += dc;
+                    }
+                }
+            }
+            return results;
+        }
+
+        function getShashkaMoves(board, side) {
+            const captures = [];
+            const normals = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p || p.side !== side) continue;
+                    captures.push(...getShashkaCaptures(board, r, c, p, new Set()));
+                    if (!p.king) {
+                        const dir = side === 'w' ? -1 : 1;
+                        for (const dc of [-1, 1]) {
+                            const nr = r + dir;
+                            const nc = c + dc;
+                            if (inBounds(nr, nc) && !board[nr][nc]) {
+                                const promotes = (side === 'w' && nr === 0) || (side === 'b' && nr === 7);
+                                normals.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [], promotes });
+                            }
+                        }
+                    } else {
+                        for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+                            let nr = r + dr;
+                            let nc = c + dc;
+                            while (inBounds(nr, nc) && !board[nr][nc]) {
+                                normals.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [], promotes: true });
+                                nr += dr;
+                                nc += dc;
+                            }
+                        }
+                    }
+                }
+            }
+            return captures.length > 0 ? captures : normals;
+        }
+
+        // Shahmat rules
+        function findKingPos(board, side) {
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (p && p.side === side && p.type === 'k') return { r, c };
+                }
+            }
+            return null;
+        }
+
+        function isSquareAttacked(board, tr, tc, bySide) {
+            const pDir = bySide === 'w' ? -1 : 1;
+            for (const dc of [-1, 1]) {
+                const pr = tr - pDir;
+                const pc = tc + dc;
+                if (inBounds(pr, pc) && board[pr][pc]?.side === bySide && board[pr][pc]?.type === 'p') return true;
+            }
+            for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) {
+                const nr = tr + dr;
+                const nc = tc + dc;
+                if (inBounds(nr, nc) && board[nr][nc]?.side === bySide && board[nr][nc]?.type === 'n') return true;
+            }
+            for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+                let nr = tr + dr;
+                let nc = tc + dc;
+                while (inBounds(nr, nc)) {
+                    const cell = board[nr][nc];
+                    if (cell) {
+                        if (cell.side === bySide && (cell.type === 'r' || cell.type === 'q')) return true;
+                        break;
+                    }
+                    nr += dr;
+                    nc += dc;
+                }
+            }
+            for (const [dr, dc] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) {
+                let nr = tr + dr;
+                let nc = tc + dc;
+                while (inBounds(nr, nc)) {
+                    const cell = board[nr][nc];
+                    if (cell) {
+                        if (cell.side === bySide && (cell.type === 'b' || cell.type === 'q')) return true;
+                        break;
+                    }
+                    nr += dr;
+                    nc += dc;
+                }
+            }
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (!dr && !dc) continue;
+                    const nr = tr + dr;
+                    const nc = tc + dc;
+                    if (inBounds(nr, nc) && board[nr][nc]?.side === bySide && board[nr][nc]?.type === 'k') return true;
+                }
+            }
+            return false;
+        }
+
+        function isKingInCheck(board, side) {
+            const kp = findKingPos(board, side);
+            if (!kp) return false;
+            return isSquareAttacked(board, kp.r, kp.c, side === 'w' ? 'b' : 'w');
+        }
+
+        function getPseudoShahmatMoves(board, side) {
+            const moves = [];
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p || p.side !== side) continue;
+                    if (p.type === 'p') {
+                        const dir = side === 'w' ? -1 : 1;
+                        const startR = side === 'w' ? 6 : 1;
+                        const promoR = side === 'w' ? 0 : 7;
+                        if (inBounds(r + dir, c) && !board[r + dir][c]) {
+                            moves.push({ fromR: r, fromC: c, toR: r + dir, toC: c, captures: [], promotes: (r + dir === promoR) ? 'q' : null });
+                            if (r === startR && !board[r + dir * 2][c]) {
+                                moves.push({ fromR: r, fromC: c, toR: r + dir * 2, toC: c, captures: [], promotes: null });
+                            }
+                        }
+                        for (const dc of [-1, 1]) {
+                            const nr = r + dir;
+                            const nc = c + dc;
+                            if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].side !== side) {
+                                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [{ r: nr, c: nc }], promotes: (nr === promoR) ? 'q' : null });
+                            }
+                        }
+                    } else if (p.type === 'n') {
+                        for (const [dr, dc] of [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]]) {
+                            const nr = r + dr;
+                            const nc = c + dc;
+                            if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].side !== side)) {
+                                moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: board[nr][nc] ? [{ r: nr, c: nc }] : [], promotes: null });
+                            }
+                        }
+                    } else if (p.type === 'b' || p.type === 'r' || p.type === 'q') {
+                        const dirs = [];
+                        if (p.type !== 'r') dirs.push([-1, -1], [-1, 1], [1, -1], [1, 1]);
+                        if (p.type !== 'b') dirs.push([-1, 0], [1, 0], [0, -1], [0, 1]);
+                        for (const [dr, dc] of dirs) {
+                            let nr = r + dr;
+                            let nc = c + dc;
+                            while (inBounds(nr, nc)) {
+                                if (!board[nr][nc]) {
+                                    moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [], promotes: null });
+                                } else {
+                                    if (board[nr][nc].side !== side) {
+                                        moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: [{ r: nr, c: nc }], promotes: null });
+                                    }
+                                    break;
+                                }
+                                nr += dr;
+                                nc += dc;
+                            }
+                        }
+                    } else if (p.type === 'k') {
+                        for (let dr = -1; dr <= 1; dr++) {
+                            for (let dc = -1; dc <= 1; dc++) {
+                                if (!dr && !dc) continue;
+                                const nr = r + dr;
+                                const nc = c + dc;
+                                if (inBounds(nr, nc) && (!board[nr][nc] || board[nr][nc].side !== side)) {
+                                    moves.push({ fromR: r, fromC: c, toR: nr, toC: nc, captures: board[nr][nc] ? [{ r: nr, c: nc }] : [], promotes: null });
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            return moves;
+        }
+
+        function applyMove(board, move, gameType) {
+            const nb = cloneBoard(board);
+            const p = nb[move.fromR][move.fromC];
+            if (!p) return nb;
+            nb[move.fromR][move.fromC] = null;
+            for (const cap of move.captures || []) nb[cap.r][cap.c] = null;
+            const moved = { ...p };
+            if (gameType === 'shashka' && move.promotes) moved.king = true;
+            if (gameType === 'shahmat' && move.promotes) moved.type = move.promotes;
+            nb[move.toR][move.toC] = moved;
+            return nb;
+        }
+
+        function getLegalMoves(board, side, gameType) {
+            if (gameType === 'shashka') return getShashkaMoves(board, side);
+            return getPseudoShahmatMoves(board, side).filter((m) => !isKingInCheck(applyMove(board, m, 'shahmat'), side));
+        }
+
+        // Smart Bot AI (Easy / Medium / Hard)
+        const CHESS_VAL = { p: 100, n: 320, b: 330, r: 500, q: 900, k: 20000 };
+        function evaluateBoard(board, gameType) {
+            let score = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = board[r][c];
+                    if (!p) continue;
+                    const sign = p.side === 'b' ? 1 : -1;
+                    if (gameType === 'shashka') {
+                        const base = p.king ? 260 : 100;
+                        const adv = p.side === 'b' ? r * 6 : (7 - r) * 6;
+                        const center = (3.5 - Math.abs(3.5 - c)) * 3;
+                        score += sign * (base + adv + center);
+                    } else {
+                        const base = CHESS_VAL[p.type] || 100;
+                        const center = (3.5 - Math.abs(3.5 - r)) * 5 + (3.5 - Math.abs(3.5 - c)) * 5;
+                        score += sign * (base + center);
+                    }
+                }
+            }
+            return score;
+        }
+
+        function pickBotMove(board, side, gameType, mode) {
+            const moves = getLegalMoves(board, side, gameType);
+            if (!moves.length) return null;
+            if (mode === 'easy') {
+                return moves[Math.floor(Math.random() * moves.length)];
+            }
+            let bestScore = -Infinity;
+            let bestMove = moves[0];
+            const opp = side === 'b' ? 'w' : 'b';
+
+            for (const m of moves) {
+                const after = applyMove(board, m, gameType);
+                let sc = evaluateBoard(after, gameType);
+                if (side === 'w') sc = -sc;
+                sc += (m.captures ? m.captures.length * 45 : 0);
+
+                if (mode === 'hard') {
+                    const oppMoves = getLegalMoves(after, opp, gameType);
+                    if (!oppMoves.length) {
+                        sc += 10000;
+                    } else {
+                        let worstReply = Infinity;
+                        const sample = oppMoves.slice(0, 16);
+                        for (const om of sample) {
+                            const afterOpp = applyMove(after, om, gameType);
+                            let oppEval = evaluateBoard(afterOpp, gameType);
+                            if (side === 'w') oppEval = -oppEval;
+                            if (oppEval < worstReply) worstReply = oppEval;
+                        }
+                        sc = worstReply;
+                    }
+                }
+                sc += Math.random() * 8;
+                if (sc > bestScore) {
+                    bestScore = sc;
+                    bestMove = m;
+                }
+            }
+            return bestMove;
+        }
+
+        /* ======================================================================
+           5. THREE.JS 3D BOARD, BEVELED PIECES, 3 CAMERA PRESETS & TOUCH ORBIT/ZOOM
+           ====================================================================== */
+        const CAMERA_PRESETS = [
+            { nameKey: 'camPreset0', radius: 10.6, polar: 0.72, azimuth: 0 },      // 3D Burchak (Matches Image 2)
+            { nameKey: 'camPreset1', radius: 11.4, polar: 0.08, azimuth: 0 },      // Tepadan (Top-Down)
+            { nameKey: 'camPreset2', radius: 10.2, polar: 1.08, azimuth: 0.42 }    // Yondan (Low Side Angle)
+        ];
+
+        const threeState = {
+            scene: null,
+            camera: null,
+            renderer: null,
+            boardGroup: null,
+            piecesGroup: null,
+            markersGroup: null,
+            squareMeshes: [],
+            pieceMeshes: [],
+            raycaster: new THREE.Raycaster(),
+            pointerNDC: new THREE.Vector2(),
+            camPresetIdx: 0,
+            spherical: { radius: 10.6, polar: 0.72, azimuth: 0 },
+            targetSpherical: { radius: 10.6, polar: 0.72, azimuth: 0 },
+            activeMoveAnim: null,
+            isDragging: false,
+            dragMoved: false,
+            lastPointer: { x: 0, y: 0 },
+            pinchStartDist: 0,
+            pinchStartRadius: 10.6
+        };
+
+        function getBoardDesign() {
+            return BOARD_DESIGNS.find((b) => b.id === appState.selectedBoard) || BOARD_DESIGNS[0];
+        }
+
+        function getPieceDesign() {
+            return PIECE_DESIGNS.find((p) => p.id === appState.selectedPieces) || PIECE_DESIGNS[0];
+        }
+
+        function initThreeScene() {
+            const canvas = document.getElementById('threeCanvas');
+            const stage = canvas.parentElement;
+            const w = Math.max(280, stage.clientWidth);
+            const h = Math.max(280, stage.clientHeight);
+
+            threeState.scene = new THREE.Scene();
+            threeState.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+
+            threeState.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+            threeState.renderer.setSize(w, h);
+            threeState.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            threeState.renderer.shadowMap.enabled = true;
+            threeState.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+            // Studio 3-point lighting for crisp metallic & glossy rings
+            const ambient = new THREE.AmbientLight(0xffffff, 0.65);
+            threeState.scene.add(ambient);
+
+            const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.85);
+            dirLight.position.set(5, 11, 7);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            threeState.scene.add(dirLight);
+
+            const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.35);
+            fillLight.position.set(-6, 7, -5);
+            threeState.scene.add(fillLight);
+
+            threeState.boardGroup = new THREE.Group();
+            threeState.piecesGroup = new THREE.Group();
+            threeState.markersGroup = new THREE.Group();
+            threeState.scene.add(threeState.boardGroup);
+            threeState.scene.add(threeState.piecesGroup);
+            threeState.scene.add(threeState.markersGroup);
+
+            build3DBoard();
+            updateCameraTransform(true);
+        }
+
+        function build3DBoard() {
+            if (!threeState.boardGroup) return;
+            while (threeState.boardGroup.children.length > 0) {
+                threeState.boardGroup.remove(threeState.boardGroup.children[0]);
+            }
+            threeState.squareMeshes = [];
+
+            const bDesign = getBoardDesign();
+
+            // Wooden / Luxury outer border box
+            const frameGeo = new THREE.BoxGeometry(8.55, 0.38, 8.55);
+            const frameMat = new THREE.MeshStandardMaterial({
+                color: bDesign.frameHex,
+                roughness: 0.45,
+                metalness: 0.15
+            });
+            const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+            frameMesh.position.y = -0.21;
+            frameMesh.receiveShadow = true;
+            threeState.boardGroup.add(frameMesh);
+
+            // 64 Squares
+            const sqGeo = new THREE.BoxGeometry(1.0, 0.08, 1.0);
+            const lightMat = new THREE.MeshStandardMaterial({
+                color: bDesign.lightHex,
+                roughness: 0.4,
+                metalness: 0.05
+            });
+            const darkMat = new THREE.MeshStandardMaterial({
+                color: bDesign.darkHex,
+                roughness: 0.45,
+                metalness: 0.08
+            });
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const isDark = (r + c) % 2 === 1;
+                    const mesh = new THREE.Mesh(sqGeo, isDark ? darkMat.clone() : lightMat.clone());
+                    mesh.position.set(c - 3.5, 0, r - 3.5);
+                    mesh.receiveShadow = true;
+                    mesh.userData = { r, c };
+                    threeState.boardGroup.add(mesh);
+                    threeState.squareMeshes.push(mesh);
+                }
+            }
+        }
+
+        // Sculpted 3D Beveled Checker Disc with Recessed Metallic Ring (Matches Image 2 & 4!)
+        function createShashkaMesh(piece, pDesign) {
+            const group = new THREE.Group();
+            const isWhite = piece.side === 'w';
+            const bodyColor = isWhite ? pDesign.whiteBody : pDesign.blackBody;
+            const ringColor = isWhite ? pDesign.whiteRing : pDesign.blackRing;
+
+            const bodyMat = new THREE.MeshStandardMaterial({
+                color: bodyColor,
+                roughness: 0.28,
+                metalness: 0.12
+            });
+            const ringMat = new THREE.MeshStandardMaterial({
+                color: ringColor,
+                roughness: 0.25,
+                metalness: 0.65
+            });
+
+            const layers = piece.king ? 2 : 1;
+            for (let layer = 0; layer < layers; layer++) {
+                const yBase = layer * 0.22;
+
+                // Main thick disc
+                const cylGeo = new THREE.CylinderGeometry(0.39, 0.41, 0.20, 32);
+                const cyl = new THREE.Mesh(cylGeo, bodyMat);
+                cyl.position.y = yBase + 0.14;
+                cyl.castShadow = true;
+                cyl.receiveShadow = true;
+                group.add(cyl);
+
+                // Top metallic ring (exact visual signature from screenshot 2 & 4)
+                const ringGeo = new THREE.TorusGeometry(0.26, 0.032, 12, 32);
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = Math.PI / 2;
+                ring.position.y = yBase + 0.242;
+                group.add(ring);
+
+                // Inner center disc cap
+                const capGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.02, 28);
+                const cap = new THREE.Mesh(capGeo, bodyMat);
+                cap.position.y = yBase + 0.238;
+                group.add(cap);
+            }
+
+            return group;
+        }
+
+        // Sculpted 3D Lathe Chess Piece
+        function createShahmatMesh(piece, pDesign) {
+            const group = new THREE.Group();
+            const isWhite = piece.side === 'w';
+            const bodyColor = isWhite ? pDesign.whiteBody : pDesign.blackBody;
+            const ringColor = isWhite ? pDesign.whiteRing : pDesign.blackRing;
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: bodyColor,
+                roughness: 0.3,
+                metalness: 0.18
+            });
+            const collarMat = new THREE.MeshStandardMaterial({
+                color: ringColor,
+                roughness: 0.25,
+                metalness: 0.6
+            });
+
+            const heights = { p: 0.56, r: 0.72, n: 0.76, b: 0.82, q: 0.96, k: 1.06 };
+            const h = heights[piece.type] || 0.65;
+
+            // Pedestal base
+            const base = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.14, 24), mat);
+            base.position.y = 0.11;
+            base.castShadow = true;
+            group.add(base);
+
+            // Tapered column body
+            const body = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.27, h * 0.62, 24), mat);
+            body.position.y = 0.18 + h * 0.31;
+            body.castShadow = true;
+            group.add(body);
+
+            // Metallic collar ring
+            const collar = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.03, 10, 24), collarMat);
+            collar.rotation.x = Math.PI / 2;
+            collar.position.y = 0.18 + h * 0.62;
+            group.add(collar);
+
+            // Distinct head silhouette per piece type
+            if (piece.type === 'p') {
+                const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 20, 16), mat);
+                head.position.y = 0.18 + h * 0.74;
+                head.castShadow = true;
+                group.add(head);
+            } else if (piece.type === 'r') {
+                const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.20, 0.20, 16), mat);
+                turret.position.y = 0.18 + h * 0.74;
+                turret.castShadow = true;
+                group.add(turret);
+            } else if (piece.type === 'n') {
+                const head = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.30, 0.34), mat);
+                head.position.set(0, 0.18 + h * 0.75, 0.04);
+                head.rotation.x = 0.25;
+                head.castShadow = true;
+                group.add(head);
+            } else if (piece.type === 'b') {
+                const mitre = new THREE.Mesh(new THREE.ConeGeometry(0.20, 0.34, 20), mat);
+                mitre.position.y = 0.18 + h * 0.78;
+                mitre.castShadow = true;
+                group.add(mitre);
+            } else if (piece.type === 'q') {
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.16, 0.22, 20), mat);
+                crown.position.y = 0.18 + h * 0.74;
+                const orb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 16, 12), collarMat);
+                orb.position.y = 0.18 + h * 0.89;
+                group.add(crown, orb);
+            } else if (piece.type === 'k') {
+                const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.17, 0.24, 20), mat);
+                crown.position.y = 0.18 + h * 0.74;
+                const crossV = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.20, 0.06), collarMat);
+                crossV.position.y = 0.18 + h * 0.93;
+                const crossH = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.06), collarMat);
+                crossH.position.y = 0.18 + h * 0.94;
+                group.add(crown, crossV, crossH);
+            }
+
+            return group;
+        }
+
+        function sync3DPiecesAndMarkers() {
+            if (!threeState.piecesGroup || !session.board) return;
+
+            while (threeState.piecesGroup.children.length > 0) {
+                threeState.piecesGroup.remove(threeState.piecesGroup.children[0]);
+            }
+            while (threeState.markersGroup.children.length > 0) {
+                threeState.markersGroup.remove(threeState.markersGroup.children[0]);
+            }
+            threeState.pieceMeshes = [];
+
+            const pDesign = getPieceDesign();
+            const bDesign = getBoardDesign();
+
+            // Reset square tints & highlight selected/check squares
+            let checkKing = null;
+            if (session.gameType === 'shahmat' && isKingInCheck(session.board, session.turn)) {
+                checkKing = findKingPos(session.board, session.turn);
+            }
+
+            for (const sqMesh of threeState.squareMeshes) {
+                const { r, c } = sqMesh.userData;
+                const isDark = (r + c) % 2 === 1;
+                let hex = isDark ? bDesign.darkHex : bDesign.lightHex;
+
+                if (checkKing && checkKing.r === r && checkKing.c === c) {
+                    hex = 0xef4444;
+                } else if (session.selected && session.selected.r === r && session.selected.c === c) {
+                    hex = 0x10b981;
+                } else if (
+                    session.hintMove &&
+                    ((session.hintMove.fromR === r && session.hintMove.fromC === c) ||
+                     (session.hintMove.toR === r && session.hintMove.toC === c))
+                ) {
+                    hex = 0x22c55e;
+                }
+                sqMesh.material.color.setHex(hex);
+            }
+
+            // Build 3D Pieces
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const piece = session.board[r][c];
+                    if (!piece) continue;
+                    const mesh = session.gameType === 'shashka'
+                        ? createShashkaMesh(piece, pDesign)
+                        : createShahmatMesh(piece, pDesign);
+
+                    const isSelected = session.selected && session.selected.r === r && session.selected.c === c;
+                    mesh.position.set(c - 3.5, isSelected ? 0.16 : 0, r - 3.5);
+                    mesh.userData = { r, c };
+                    threeState.piecesGroup.add(mesh);
+                    threeState.pieceMeshes.push(mesh);
+                }
+            }
+
+            // Build Legal Destination Rings
+            for (const move of session.legalMoves) {
+                const isCap = move.captures && move.captures.length > 0;
+                const ringGeo = new THREE.RingGeometry(0.18, 0.30, 28);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: isCap ? 0xef4444 : 0x10b981,
+                    side: THREE.DoubleSide
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(move.toC - 3.5, 0.052, move.toR - 3.5);
+                threeState.markersGroup.add(ring);
+            }
+        }
+
+        function updateCameraTransform(instant) {
+            if (!threeState.camera) return;
+            const s = threeState.spherical;
+            const tgt = threeState.targetSpherical;
+
+            if (instant) {
+                s.radius = tgt.radius;
+                s.polar = tgt.polar;
+                s.azimuth = tgt.azimuth;
+            } else {
+                s.radius += (tgt.radius - s.radius) * 0.16;
+                s.polar += (tgt.polar - s.polar) * 0.16;
+                s.azimuth += (tgt.azimuth - s.azimuth) * 0.16;
+            }
+
+            const sinP = Math.sin(s.polar);
+            const cosP = Math.cos(s.polar);
+            const x = s.radius * sinP * Math.sin(s.azimuth);
+            const y = s.radius * cosP;
+            const z = s.radius * sinP * Math.cos(s.azimuth);
+
+            threeState.camera.position.set(x, y, z);
+            threeState.camera.lookAt(0, 0, 0);
+        }
+
+        function animateThreeLoop() {
+            requestAnimationFrame(animateThreeLoop);
+            if (!document.getElementById('gameScreen').classList.contains('hidden') && threeState.renderer) {
+                updatePieceAnimation();
+                updateCameraTransform(false);
+                threeState.renderer.render(threeState.scene, threeState.camera);
+            }
+        }
+
+        function updatePieceAnimation() {
+            const anim = threeState.activeMoveAnim;
+            if (!anim) return;
+
+            const elapsed = performance.now() - anim.startTime;
+            const rawT = Math.min(1, Math.max(0, elapsed / anim.duration));
+            // Smooth cubic ease-in-out for natural glide
+            const easeT = rawT < 0.5
+                ? 4 * rawT * rawT * rawT
+                : 1 - Math.pow(-2 * rawT + 2, 3) / 2;
+
+            if (anim.mesh) {
+                anim.mesh.position.x = anim.fromX + (anim.toX - anim.fromX) * easeT;
+                anim.mesh.position.z = anim.fromZ + (anim.toZ - anim.fromZ) * easeT;
+                anim.mesh.position.y = Math.sin(rawT * Math.PI) * anim.hopHeight;
+            }
+
+            if (rawT >= 1) {
+                threeState.activeMoveAnim = null;
+                const doneCb = anim.onComplete;
+                if (typeof doneCb === 'function') doneCb();
+            }
+        }
+
+        function start3DPieceAnimation(fromR, fromC, toR, toC, isCapture, onComplete) {
+            const mesh = threeState.pieceMeshes.find(
+                (m) => m.userData && m.userData.r === fromR && m.userData.c === fromC
+            );
+            if (!mesh) {
+                session.isAnimating = false;
+                if (typeof onComplete === 'function') onComplete();
+                return;
+            }
+
+            // Clear destination rings immediately as piece lifts off
+            while (threeState.markersGroup.children.length > 0) {
+                threeState.markersGroup.remove(threeState.markersGroup.children[0]);
+            }
+
+            session.isAnimating = true;
+            threeState.activeMoveAnim = {
+                mesh,
+                fromX: fromC - 3.5,
+                fromZ: fromR - 3.5,
+                toX: toC - 3.5,
+                toZ: toR - 3.5,
+                hopHeight: isCapture ? 0.62 : 0.34,
+                duration: 320,
+                startTime: performance.now(),
+                onComplete: () => {
+                    session.isAnimating = false;
+                    if (typeof onComplete === 'function') onComplete();
+                }
+            };
+        }
+
+        function handleBoardRaycast(clientX, clientY) {
+            if (session.isAnimating) return;
+            const canvas = document.getElementById('threeCanvas');
+            const rect = canvas.getBoundingClientRect();
+            threeState.pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            threeState.pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+
+            threeState.raycaster.setFromCamera(threeState.pointerNDC, threeState.camera);
+
+            // Check pieces first, then board squares
+            const pieceHits = threeState.raycaster.intersectObjects(threeState.piecesGroup.children, true);
+            if (pieceHits.length > 0) {
+                let obj = pieceHits[0].object;
+                while (obj && obj.userData.r === undefined) obj = obj.parent;
+                if (obj && obj.userData.r !== undefined) {
+                    onSquareClicked(obj.userData.r, obj.userData.c);
+                    return;
+                }
+            }
+
+            const sqHits = threeState.raycaster.intersectObjects(threeState.squareMeshes, false);
+            if (sqHits.length > 0) {
+                const { r, c } = sqHits[0].object.userData;
+                onSquareClicked(r, c);
+            }
+        }
+
+        /* ======================================================================
+           6. MATCH CONTROLLER, TIMER, HINT, UNDO & CAMERA CYCLING
+           ====================================================================== */
+        function stopTimers() {
+            clearTimeout(session.botTimer);
+            clearInterval(session.turnTimer);
+            session.botTimer = null;
+            session.turnTimer = null;
+        }
+
+        function startTurnCountdown() {
+            clearInterval(session.turnTimer);
+            const pill = document.getElementById('onlineTimerPill');
+            if (session.mode !== 'online' || session.isOver) {
+                pill.classList.add('hidden');
+                return;
+            }
+            pill.classList.remove('hidden');
+            session.timeLeft = 30;
+            document.getElementById('timerSecText').textContent = '30';
+
+            session.turnTimer = setInterval(() => {
+                if (session.isOver) {
+                    clearInterval(session.turnTimer);
+                    return;
+                }
+                session.timeLeft -= 1;
+                document.getElementById('timerSecText').textContent = String(Math.max(0, session.timeLeft));
+                if (session.timeLeft <= 0) {
+                    clearInterval(session.turnTimer);
+                    if (session.turn === 'w') {
+                        endMatch('loss', t('timeoutLoss'));
+                    } else {
+                        endMatch('win', t('winReason'));
+                    }
+                }
+            }, 1000);
+        }
+
+        function startMatch(gameType, mode) {
+            stopTimers();
+            threeState.activeMoveAnim = null;
+            session.isAnimating = false;
+            session.gameType = gameType;
+            session.mode = mode;
+            session.board = gameType === 'shashka' ? createShashkaBoard() : createShahmatBoard();
+            session.turn = 'w';
+            session.selected = null;
+            session.legalMoves = [];
+            session.hintMove = null;
+            session.history = [];
+            session.whiteCaptured = 0;
+            session.blackCaptured = 0;
+            session.isOver = false;
+
+            document.getElementById('lobbyScreen').classList.add('hidden');
+            document.getElementById('gameOverModal').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+
+            if (!threeState.renderer) {
+                initThreeScene();
+            } else {
+                resizeThreeRenderer();
+                build3DBoard();
+            }
+
+            sync3DPiecesAndMarkers();
+            updateGameHud();
+            startTurnCountdown();
+        }
+
+        function updateGameHud() {
+            const totalTarget = session.gameType === 'shashka' ? 12 : 16;
+            document.getElementById('whitePlayerCard').classList.toggle('active-turn', session.turn === 'w');
+            document.getElementById('blackPlayerCard').classList.toggle('active-turn', session.turn === 'b');
+
+            document.getElementById('whitePlayerName').textContent = t('youLabel');
+            const ratingBadge = document.getElementById('opponentRatingBadge');
+            ratingBadge.classList.add('hidden');
+
+            if (session.mode === 'easy') {
+                document.getElementById('blackPlayerName').textContent = t('modeEasy');
+            } else if (session.mode === 'med') {
+                document.getElementById('blackPlayerName').textContent = t('modeMed');
+            } else if (session.mode === 'hard') {
+                document.getElementById('blackPlayerName').textContent = t('modeHard');
+            } else if (session.mode === 'two') {
+                document.getElementById('blackPlayerName').textContent = t('modeTwo');
+            } else {
+                document.getElementById('blackPlayerName').textContent = 'Aziz_King';
+                ratingBadge.classList.remove('hidden');
+            }
+
+            document.getElementById('whiteCapturedText').textContent = `${t('capturedFmt')}: ${session.whiteCaptured}/${totalTarget}`;
+            document.getElementById('blackCapturedText').textContent = `${t('capturedFmt')}: ${session.blackCaptured}/${totalTarget}`;
+
+            const pill = document.getElementById('turnOverlayPill');
+            pill.classList.remove('alert-state');
+            if (session.turn === 'w') {
+                pill.textContent = session.mode === 'two' ? t('turnWhiteP1') : t('turnWhiteYou');
+            } else {
+                if (session.mode === 'two') pill.textContent = t('turnBlackP2');
+                else if (session.mode === 'online') pill.textContent = t('turnBlackOnline');
+                else pill.textContent = t('turnBlackBot');
+            }
+
+            if (session.gameType === 'shahmat' && isKingInCheck(session.board, session.turn)) {
+                pill.textContent = t('checkMsg');
+                pill.classList.add('alert-state');
+            }
+
+            const soundBtn = document.getElementById('inGameSoundBtn');
+            soundBtn.classList.toggle('muted', !appState.soundOn);
+            soundBtn.innerHTML = appState.soundOn ? '&#128266;' : '&#128263;';
+
+            document.getElementById('cameraPresetBadge').textContent = t(CAMERA_PRESETS[threeState.camPresetIdx].nameKey);
+        }
+
+        function checkMatchEnd() {
+            const side = session.turn;
+            const moves = getLegalMoves(session.board, side, session.gameType);
+            let wLeft = 0;
+            let bLeft = 0;
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (session.board[r][c]?.side === 'w') wLeft++;
+                    if (session.board[r][c]?.side === 'b') bLeft++;
+                }
+            }
+
+            if (bLeft === 0) {
+                endMatch('win', t('winReason'));
+                return true;
+            }
+            if (wLeft === 0) {
+                endMatch('loss', t('lossReason'));
+                return true;
+            }
+            if (moves.length === 0) {
+                if (session.gameType === 'shahmat' && isKingInCheck(session.board, side)) {
+                    endMatch(side === 'b' ? 'win' : 'loss', side === 'b' ? t('checkmateWin') : t('checkmateLoss'));
+                } else {
+                    endMatch('draw', t('drawReason'));
+                }
+                return true;
+            }
+            return false;
+        }
+
+        function endMatch(outcome, reason) {
+            if (session.isOver) return;
+            session.isOver = true;
+            stopTimers();
+
+            let reward = 0;
+            if (outcome === 'win') {
+                reward = 50;
+                playGameSound('win');
+                document.getElementById('gameOverEmoji').innerHTML = '&#127942;';
+                document.getElementById('gameOverTitle').textContent = t('winTitle');
+            } else if (outcome === 'loss') {
+                playGameSound('loss');
+                document.getElementById('gameOverEmoji').innerHTML = '&#128737;&#65039;';
+                document.getElementById('gameOverTitle').textContent = t('lossTitle');
+            } else {
+                reward = 15;
+                document.getElementById('gameOverEmoji').innerHTML = '&#129309;';
+                document.getElementById('gameOverTitle').textContent = t('drawTitle');
+            }
+
+            appState.coins += reward;
+            saveState();
+            syncCoinDisplays();
+
+            document.getElementById('gameOverDesc').textContent = reason;
+            document.getElementById('gameOverCoinsBadge').textContent = `+${reward} Tanga`;
+            document.getElementById('gameOverModal').classList.remove('hidden');
+        }
+
+        function performMove(move) {
+            if (session.isOver || session.isAnimating) return;
+
+            const prevPiece = session.board[move.fromR][move.fromC];
+            const wasKing = prevPiece ? !!prevPiece.king : false;
+            const caps = move.captures ? move.captures.length : 0;
+
+            session.history.push({
+                board: cloneBoard(session.board),
+                turn: session.turn,
+                whiteCaptured: session.whiteCaptured,
+                blackCaptured: session.blackCaptured,
+                lastMove: { fromR: move.fromR, fromC: move.fromC, toR: move.toR, toC: move.toC }
+            });
+
+            clearInterval(session.turnTimer);
+
+            start3DPieceAnimation(move.fromR, move.fromC, move.toR, move.toC, caps > 0, () => {
+                if (session.isOver) return;
+
+                if (caps > 0) {
+                    if (session.turn === 'w') session.whiteCaptured += caps;
+                    else session.blackCaptured += caps;
+                    playGameSound('capture');
+                } else {
+                    playGameSound('move');
+                }
+
+                session.board = applyMove(session.board, move, session.gameType);
+                const landedPiece = session.board[move.toR][move.toC];
+                if (session.gameType === 'shashka' && !wasKing && landedPiece && landedPiece.king) {
+                    setTimeout(() => playGameSound('promote'), 90);
+                } else if (session.gameType === 'shahmat' && move.promotes) {
+                    setTimeout(() => playGameSound('promote'), 90);
+                }
+
+                session.selected = null;
+                session.legalMoves = [];
+                session.hintMove = null;
+                session.turn = session.turn === 'w' ? 'b' : 'w';
+
+                sync3DPiecesAndMarkers();
+                updateGameHud();
+
+                if (!checkMatchEnd()) {
+                    startTurnCountdown();
+                    if (session.turn === 'b' && session.mode !== 'two') {
+                        const delay = session.mode === 'online' ? 650 : 380;
+                        session.botTimer = setTimeout(() => {
+                            if (session.isOver || session.isAnimating || session.turn !== 'b') return;
+                            const aiDiff = session.mode === 'online' ? 'med' : session.mode;
+                            const bm = pickBotMove(session.board, 'b', session.gameType, aiDiff);
+                            if (bm) performMove(bm);
+                            else checkMatchEnd();
+                        }, delay);
+                    }
+                }
+            });
+        }
+
+        function onSquareClicked(r, c) {
+            if (session.isOver || session.isAnimating) return;
+            if (session.mode !== 'two' && session.turn !== 'w') return;
+
+            if (session.selected && session.legalMoves.length > 0) {
+                const targetMove = session.legalMoves.find((m) => m.toR === r && m.toC === c);
+                if (targetMove) {
+                    performMove(targetMove);
+                    return;
+                }
+            }
+
+            const p = session.board[r][c];
+            if (p && p.side === session.turn) {
+                const allMoves = getLegalMoves(session.board, session.turn, session.gameType);
+                const myMoves = allMoves.filter((m) => m.fromR === r && m.fromC === c);
+                if (myMoves.length > 0) {
+                    session.selected = { r, c };
+                    session.legalMoves = myMoves;
+                    playGameSound('select');
+                } else {
+                    session.selected = null;
+                    session.legalMoves = [];
+                    if (session.gameType === 'shashka' && allMoves.length > 0 && allMoves[0].captures.length > 0) {
+                        showToast(t('mustCaptureMsg'));
+                    }
+                }
+                sync3DPiecesAndMarkers();
+            } else {
+                session.selected = null;
+                session.legalMoves = [];
+                sync3DPiecesAndMarkers();
+            }
+        }
+
+        /* ======================================================================
+           7. SHOP RENDERING & SIMULATED REWARDED ADS
+           ====================================================================== */
+        let currentShopTab = 'pieces'; // 'boards' | 'pieces'
+
+        function syncCoinDisplays() {
+            document.getElementById('lobbyCoinCount').textContent = String(appState.coins);
+            document.getElementById('hudCoinCount').textContent = String(appState.coins);
+            document.getElementById('shopCoinCount').textContent = String(appState.coins);
+        }
+
+        function renderShopItems() {
+            const container = document.getElementById('shopItemsContainer');
+            container.innerHTML = '';
+
+            document.getElementById('tabBoardsBtn').classList.toggle('active', currentShopTab === 'boards');
+            document.getElementById('tabPiecesBtn').classList.toggle('active', currentShopTab === 'pieces');
+
+            const items = currentShopTab === 'boards' ? BOARD_DESIGNS : PIECE_DESIGNS;
+            const unlockedList = currentShopTab === 'boards' ? appState.unlockedBoards : appState.unlockedPieces;
+            const selectedId = currentShopTab === 'boards' ? appState.selectedBoard : appState.selectedPieces;
+
+            items.forEach((item) => {
+                const unlocked = unlockedList.includes(item.id);
+                const equipped = selectedId === item.id;
+
+                const card = document.createElement('div');
+                card.className = `shop-item-card ${equipped ? 'equipped-card' : ''}`;
+
+                const top = document.createElement('div');
+                top.className = 'shop-card-top';
+
+                const preview = document.createElement('div');
+                preview.className = 'preview-box';
+                if (currentShopTab === 'boards') {
+                    preview.innerHTML = `
+                        <div class="board-mini-grid">
+                            <span style="background:${item.lightCss};"></span>
+                            <span style="background:${item.darkCss};"></span>
+                            <span style="background:${item.darkCss};"></span>
+                            <span style="background:${item.lightCss};"></span>
+                        </div>
+                    `;
+                } else {
+                    preview.innerHTML = `
+                        <span class="piece-swatch-1" style="background:${item.swatch1};"></span>
+                        <span class="piece-swatch-2" style="background:${item.swatch2};"></span>
+                    `;
+                }
+
+                const info = document.createElement('div');
+                info.className = 'shop-item-info';
+
+                let tagClass = 'tag-pro';
+                let tagText = t('tagPro');
+                if (item.tagType === 'free') {
+                    tagClass = 'tag-free';
+                    tagText = t('tagFree');
+                } else if (item.tagType === 'hit') {
+                    tagClass = 'tag-hit';
+                    tagText = t('tagHit');
+                }
+
+                let priceHtml = '';
+                if (item.price === 0) {
+                    priceHtml = `<span class="price-free-text">${t('priceFree')}</span>`;
+                } else if (item.oldPrice) {
+                    priceHtml = `
+                        <span class="price-old">${item.oldPrice}</span>
+                        <span class="coin-glyph">&#127963;</span>
+                        <span class="price-now">${item.price}</span>
+                        <span class="coin-glyph">&#127963;</span>
+                    `;
+                } else {
+                    priceHtml = `
+                        <span class="price-now">${item.price}</span>
+                        <span class="coin-glyph">&#127963;</span>
+                    `;
+                }
+
+                info.innerHTML = `
+                    <span class="item-tag-pill ${tagClass}">${tagText}</span>
+                    <div class="shop-item-title">${item.name[appState.lang] || item.name.uz}</div>
+                    <div class="shop-price-row">${priceHtml}</div>
+                `;
+
+                top.appendChild(preview);
+                top.appendChild(info);
+
+                const bottom = document.createElement('div');
+                bottom.className = 'shop-card-bottom';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                if (equipped) {
+                    btn.className = 'shop-cta-btn cta-equipped';
+                    btn.textContent = t('btnEquipped');
+                } else if (unlocked) {
+                    btn.className = 'shop-cta-btn cta-equip';
+                    btn.textContent = t('btnEquip');
+                    btn.addEventListener('click', () => {
+                        if (currentShopTab === 'boards') appState.selectedBoard = item.id;
+                        else appState.selectedPieces = item.id;
+                        saveState();
+                        renderShopItems();
+                        if (threeState.boardGroup) {
+                            build3DBoard();
+                            sync3DPiecesAndMarkers();
+                        }
+                    });
+                } else {
+                    btn.className = 'shop-cta-btn cta-buy';
+                    btn.textContent = t('btnBuy');
+                    btn.disabled = appState.coins < item.price;
+                    btn.addEventListener('click', () => {
+                        if (appState.coins < item.price) return;
+                        appState.coins -= item.price;
+                        if (currentShopTab === 'boards') {
+                            appState.unlockedBoards.push(item.id);
+                            appState.selectedBoard = item.id;
+                        } else {
+                            appState.unlockedPieces.push(item.id);
+                            appState.selectedPieces = item.id;
+                        }
+                        saveState();
+                        syncCoinDisplays();
+                        renderShopItems();
+                        if (threeState.boardGroup) {
+                            build3DBoard();
+                            sync3DPiecesAndMarkers();
+                        }
+                    });
+                }
+
+                bottom.appendChild(btn);
+                card.appendChild(top);
+                card.appendChild(bottom);
+                container.appendChild(card);
+            });
+        }
+
+        function runSimulatedRewardedAd(onReward) {
+            const adModal = document.getElementById('adOverlayModal');
+            const cdText = document.getElementById('adCountdownText');
+            let sec = 2;
+            cdText.textContent = `${sec}s...`;
+            adModal.classList.remove('hidden');
+
+            const iv = setInterval(() => {
+                sec -= 1;
+                if (sec > 0) {
+                    cdText.textContent = `${sec}s...`;
+                } else {
+                    clearInterval(iv);
+                    adModal.classList.add('hidden');
+                    onReward();
+                }
+            }, 900);
+        }
+
+        /* ======================================================================
+           8. LOCALIZATION SYNC & EVENT LISTENERS
+           ====================================================================== */
+        function applyTranslations() {
+            document.documentElement.lang = appState.lang;
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                const k = el.getAttribute('data-i18n');
+                if (k) el.textContent = t(k);
+            });
+            document.querySelectorAll('.lang-btn').forEach((btn) => {
+                btn.classList.toggle('active', btn.getAttribute('data-lang') === appState.lang);
+            });
+            syncCoinDisplays();
+            if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+                updateGameHud();
+            }
+            if (!document.getElementById('shopModal').classList.contains('hidden')) {
+                renderShopItems();
+            }
+        }
+
+        function resizeThreeRenderer() {
+            if (!threeState.renderer || !threeState.camera) return;
+            const canvas = document.getElementById('threeCanvas');
+            const stage = canvas.parentElement;
+            const w = Math.max(280, stage.clientWidth);
+            const h = Math.max(280, stage.clientHeight);
+            threeState.camera.aspect = w / h;
+            threeState.camera.updateProjectionMatrix();
+            threeState.renderer.setSize(w, h);
+        }
+
+        function bindAllEvents() {
+            // Language switcher
+            document.querySelectorAll('.lang-btn').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    appState.lang = btn.getAttribute('data-lang');
+                    saveState();
+                    applyTranslations();
+                });
+            });
+
+            // Game type toggle (3D Shashka vs 3D Shahmat)
+            const shashkaBtn = document.getElementById('typeShashkaBtn');
+            const shahmatBtn = document.getElementById('typeShahmatBtn');
+            shashkaBtn.addEventListener('click', () => {
+                session.gameType = 'shashka';
+                shashkaBtn.classList.add('active');
+                shahmatBtn.classList.remove('active');
+            });
+            shahmatBtn.addEventListener('click', () => {
+                session.gameType = 'shahmat';
+                shahmatBtn.classList.add('active');
+                shashkaBtn.classList.remove('active');
+            });
+
+            // 5 Play Modes
+            document.getElementById('modeEasyBtn').addEventListener('click', () => startMatch(session.gameType, 'easy'));
+            document.getElementById('modeMedBtn').addEventListener('click', () => startMatch(session.gameType, 'med'));
+            document.getElementById('modeHardBtn').addEventListener('click', () => startMatch(session.gameType, 'hard'));
+            document.getElementById('modeTwoBtn').addEventListener('click', () => startMatch(session.gameType, 'two'));
+
+            let onlineSearchTimer = null;
+            document.getElementById('modeOnlineBtn').addEventListener('click', () => {
+                const modal = document.getElementById('onlineModal');
+                document.getElementById('onlineSpinner').classList.remove('hidden');
+                document.getElementById('onlineTitleText').textContent = t('onlineSearching');
+                modal.classList.remove('hidden');
+                clearTimeout(onlineSearchTimer);
+                onlineSearchTimer = setTimeout(() => {
+                    document.getElementById('onlineSpinner').classList.add('hidden');
+                    document.getElementById('onlineTitleText').textContent = t('onlineFound');
+                }, 1300);
+            });
+            document.getElementById('cancelOnlineBtn').addEventListener('click', () => {
+                clearTimeout(onlineSearchTimer);
+                document.getElementById('onlineModal').classList.add('hidden');
+            });
+            document.getElementById('startOnlineNowBtn').addEventListener('click', () => {
+                clearTimeout(onlineSearchTimer);
+                document.getElementById('onlineModal').classList.add('hidden');
+                startMatch(session.gameType, 'online');
+            });
+
+            // Shop modal open/close & tabs
+            const shopModal = document.getElementById('shopModal');
+            const openShop = () => {
+                renderShopItems();
+                shopModal.classList.remove('hidden');
+            };
+            document.getElementById('openShopLobbyBtn').addEventListener('click', openShop);
+            document.getElementById('hudCoinBtn').addEventListener('click', openShop);
+            document.getElementById('shopTopCircleClose').addEventListener('click', () => shopModal.classList.add('hidden'));
+            document.getElementById('shopSquareClose').addEventListener('click', () => shopModal.classList.add('hidden'));
+
+            document.getElementById('tabBoardsBtn').addEventListener('click', () => {
+                currentShopTab = 'boards';
+                renderShopItems();
+            });
+            document.getElementById('tabPiecesBtn').addEventListener('click', () => {
+                currentShopTab = 'pieces';
+                renderShopItems();
+            });
+
+            // Watch Ad for +100 Coins in Shop
+            document.getElementById('watchAdCoinsBtn').addEventListener('click', () => {
+                runSimulatedRewardedAd(() => {
+                    appState.coins += 100;
+                    saveState();
+                    syncCoinDisplays();
+                    renderShopItems();
+                    showToast('+100 🪙');
+                });
+            });
+
+            // In-Game Sound Toggle (ONLY exists in game screen)
+            document.getElementById('inGameSoundBtn').addEventListener('click', () => {
+                appState.soundOn = !appState.soundOn;
+                saveState();
+                updateGameHud();
+                if (appState.soundOn) playGameSound('select');
+                showToast(appState.soundOn ? t('soundOnMsg') : t('soundOffMsg'));
+            });
+
+            // Return to Menu
+            document.getElementById('backToMenuBtn').addEventListener('click', () => {
+                stopTimers();
+                threeState.activeMoveAnim = null;
+                session.isAnimating = false;
+                session.isOver = true;
+                document.getElementById('gameScreen').classList.add('hidden');
+                document.getElementById('lobbyScreen').classList.remove('hidden');
+                applyTranslations();
+            });
+
+            // Bottom Action 1: Maslahat (FREE Hint)
+            document.getElementById('hintBtn').addEventListener('click', () => {
+                if (session.isOver || session.isAnimating) return;
+                if (session.mode !== 'two' && session.turn !== 'w') return;
+                const best = pickBotMove(session.board, session.turn, session.gameType, 'hard');
+                if (best) {
+                    session.hintMove = best;
+                    sync3DPiecesAndMarkers();
+                    playGameSound('select');
+                    showToast(t('hintShownMsg'));
+                }
+            });
+
+            // Bottom Action 2: Ortga (Rewarded Ad Undo)
+            document.getElementById('undoBtn').addEventListener('click', () => {
+                if (session.isOver || session.isAnimating || session.history.length === 0) {
+                    showToast(t('undoEmptyMsg'));
+                    return;
+                }
+                runSimulatedRewardedAd(() => {
+                    stopTimers();
+                    const steps = (session.mode !== 'two' && session.history.length >= 2 && session.turn === 'w') ? 2 : 1;
+                    let snap = null;
+                    const popped = [];
+                    for (let i = 0; i < steps && session.history.length > 0; i++) {
+                        snap = session.history.pop();
+                        popped.push(snap);
+                    }
+                    if (snap) {
+                        const finishUndo = () => {
+                            session.board = cloneBoard(snap.board);
+                            session.turn = snap.turn;
+                            session.whiteCaptured = snap.whiteCaptured;
+                            session.blackCaptured = snap.blackCaptured;
+                            session.selected = null;
+                            session.legalMoves = [];
+                            session.hintMove = null;
+                            sync3DPiecesAndMarkers();
+                            updateGameHud();
+                            startTurnCountdown();
+                            playGameSound('move');
+                            showToast(t('undoDoneMsg'));
+                        };
+
+                        const recentMove = popped[0] && popped[0].lastMove;
+                        if (recentMove) {
+                            start3DPieceAnimation(recentMove.toR, recentMove.toC, recentMove.fromR, recentMove.fromC, false, finishUndo);
+                        } else {
+                            finishUndo();
+                        }
+                    }
+                });
+            });
+
+            // Bottom Action 3: Kamera (Cycles 3 Camera Presets)
+            document.getElementById('cameraBtn').addEventListener('click', () => {
+                threeState.camPresetIdx = (threeState.camPresetIdx + 1) % CAMERA_PRESETS.length;
+                const preset = CAMERA_PRESETS[threeState.camPresetIdx];
+                threeState.targetSpherical.radius = preset.radius;
+                threeState.targetSpherical.polar = preset.polar;
+                threeState.targetSpherical.azimuth = preset.azimuth;
+                updateGameHud();
+                playGameSound('select');
+            });
+
+            // Game Over modal buttons
+            document.getElementById('gameOverMenuBtn').addEventListener('click', () => {
+                document.getElementById('gameOverModal').classList.add('hidden');
+                document.getElementById('gameScreen').classList.add('hidden');
+                document.getElementById('lobbyScreen').classList.remove('hidden');
+            });
+            document.getElementById('gameOverRematchBtn').addEventListener('click', () => {
+                startMatch(session.gameType, session.mode);
+            });
+
+            // Manual 3D Camera Orbit (Drag) & Pinch/Wheel Zoom on Canvas
+            const canvas = document.getElementById('threeCanvas');
+
+            canvas.addEventListener('mousedown', (e) => {
+                threeState.isDragging = true;
+                threeState.dragMoved = false;
+                threeState.lastPointer = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mousemove', (e) => {
+                if (!threeState.isDragging) return;
+                const dx = e.clientX - threeState.lastPointer.x;
+                const dy = e.clientY - threeState.lastPointer.y;
+                if (Math.hypot(dx, dy) > 5) threeState.dragMoved = true;
+
+                threeState.targetSpherical.azimuth -= dx * 0.008;
+                threeState.targetSpherical.polar = Math.max(0.06, Math.min(1.28, threeState.targetSpherical.polar - dy * 0.007));
+                threeState.lastPointer = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('mouseup', (e) => {
+                if (!threeState.isDragging) return;
+                threeState.isDragging = false;
+                if (!threeState.dragMoved) {
+                    handleBoardRaycast(e.clientX, e.clientY);
+                }
+            });
+
+            canvas.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                threeState.targetSpherical.radius = Math.max(6.8, Math.min(16.0, threeState.targetSpherical.radius + e.deltaY * 0.006));
+            }, { passive: false });
+
+            // Touch Orbit + Two-Finger Pinch Zoom
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length === 1) {
+                    threeState.isDragging = true;
+                    threeState.dragMoved = false;
+                    threeState.lastPointer = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+                } else if (e.touches.length === 2) {
+                    threeState.isDragging = false;
+                    threeState.dragMoved = true;
+                    threeState.pinchStartDist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    threeState.pinchStartRadius = threeState.targetSpherical.radius;
+                }
+            }, { passive: true });
+
+            canvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (e.touches.length === 1 && threeState.isDragging) {
+                    const tx = e.touches[0].clientX;
+                    const ty = e.touches[0].clientY;
+                    const dx = tx - threeState.lastPointer.x;
+                    const dy = ty - threeState.lastPointer.y;
+                    if (Math.hypot(dx, dy) > 6) threeState.dragMoved = true;
+
+                    threeState.targetSpherical.azimuth -= dx * 0.009;
+                    threeState.targetSpherical.polar = Math.max(0.06, Math.min(1.28, threeState.targetSpherical.polar - dy * 0.008));
+                    threeState.lastPointer = { x: tx, y: ty };
+                } else if (e.touches.length === 2 && threeState.pinchStartDist > 0) {
+                    const dist = Math.hypot(
+                        e.touches[0].clientX - e.touches[1].clientX,
+                        e.touches[0].clientY - e.touches[1].clientY
+                    );
+                    const scale = threeState.pinchStartDist / Math.max(10, dist);
+                    threeState.targetSpherical.radius = Math.max(6.8, Math.min(16.0, threeState.pinchStartRadius * scale));
+                }
+            }, { passive: false });
+
+            canvas.addEventListener('touchend', (e) => {
+                if (e.changedTouches.length === 1 && threeState.isDragging && !threeState.dragMoved) {
+                    const touch = e.changedTouches[0];
+                    handleBoardRaycast(touch.clientX, touch.clientY);
+                }
+                if (e.touches.length === 0) {
+                    threeState.isDragging = false;
+                }
+            });
+
+            window.addEventListener('resize', resizeThreeRenderer);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            bindAllEvents();
+            applyTranslations();
+            animateThreeLoop();
+        });
+    })();
+    </script>
+</body>
+</html>
