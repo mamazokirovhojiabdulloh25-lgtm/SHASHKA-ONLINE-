@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Shashka Online - Yandex Games</title>
+    <!-- Yandex Games SDK v2 -->
+    <script src="https://yandex.ru/games/sdk/v2"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js & OrbitControls -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <!-- Google Fonts: Rubik -->
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Yandex Games talablari: matn belgilanmasligi va ekran siljimasligi shart */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+            font-family: 'Rubik', sans-serif;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1e293b 0%, #090d16 100%);
+        }
+
+        #canvas-container {
+            position: fixed;
+            inset: 0;
+            z-index: 1;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* UI Qatlami */
+        #ui-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 10;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .pointer-auto {
+            pointer-events: auto;
+        }
+
+        /* Tugmalar uchun 3D soya va bosilish effekti */
+        .game-btn {
+            transition: transform 0.12s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.12s ease;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.42), 0 8px 16px rgba(0, 0, 0, 0.3);
+        }
+        .game-btn:active {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.42), 0 3px 6px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Glassmorphism panel */
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        /* Yandex Sticky Banner Joyi */
+        #sticky-banner-space {
+            height: 48px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(9, 13, 22, 0.85);
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 10px rgba(34, 197, 94, 0.4); }
+            50% { box-shadow: 0 0 22px rgba(34, 197, 94, 0.85); }
+        }
+        .active-turn-badge {
+            animation: pulseGlow 1.8s infinite;
+        }
+
+        @keyframes floatBubble {
+            0% { opacity: 0; transform: translateY(10px) scale(0.85); }
+            15% { opacity: 1; transform: translateY(0) scale(1); }
+            85% { opacity: 1; transform: translateY(0) scale(1); }
+            100% { opacity: 0; transform: translateY(-10px) scale(0.9); }
+        }
+        .emoji-pop {
+            animation: floatBubble 2.5s forwards;
+        }
+    </style>
+</head>
+<body oncontextmenu="return false;">
+
+    <!-- 3D Sahna Konteyneri -->
+    <div id="canvas-container"></div>
+
+    <!-- Asosiy Interfeys Qatlami -->
+    <div id="ui-layer">
+
+        <!-- Yuqori HUD Qismi (Taxtani to'smaydigan qilib tepaga joylashtirilgan) -->
+        <div class="w-full flex flex-col items-center pointer-auto">
+            <!-- O'yinchilar va Boshqaruv Qatori -->
+            <header class="w-full px-2.5 pt-2.5 pb-1.5 sm:px-4 sm:pt-3.5 flex flex-wrap items-center justify-between gap-2">
+                <!-- O'yinchilar Kartalari -->
+                <div class="flex items-center gap-2">
+                    <!-- Oqlar (Siz) -->
+                    <div id="p1-card" class="glass-panel rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 border-2 border-emerald-500 transition-all">
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-amber-100 to-amber-300 border-2 border-amber-500 flex items-center justify-center text-slate-900 font-extrabold text-[11px] sm:text-xs">
+                            OQ
+                        </div>
+                        <div>
+                            <div class="text-white font-bold text-xs sm:text-sm leading-tight" id="p1-name">Siz</div>
+                            <div class="text-amber-300 text-[10px] sm:text-xs font-semibold">Yutilgan: <span id="p1-captured">0</span>/12</div>
+                        </div>
+                    </div>
+
+                    <!-- Qoralar (Raqib) -->
+                    <div id="p2-card" class="glass-panel rounded-2xl px-2.5 py-1.5 sm:px-3.5 sm:py-2 flex items-center gap-2 border-2 border-transparent transition-all relative">
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-slate-700 to-slate-950 border-2 border-slate-500 flex items-center justify-center text-white font-extrabold text-[11px] sm:text-xs">
+                            QR
+                        </div>
+                        <div>
+                            <div class="text-white font-bold text-xs sm:text-sm leading-tight flex items-center gap-1">
+                                <span id="p2-name">Bot (O'rtacha)</span>
+                                <span id="p2-ping" class="hidden text-[9px] bg-emerald-500/20 text-emerald-300 px-1.5 py-0.5 rounded font-mono">32ms</span>
+                            </div>
+                            <div class="text-slate-300 text-[10px] sm:text-xs font-semibold">Yutilgan: <span id="p2-captured">0</span>/12</div>
+                        </div>
+                        <!-- Onlayn Emoji Pufagi -->
+                        <div id="opponent-emoji" class="hidden absolute -bottom-9 right-2 bg-white text-slate-900 px-2.5 py-0.5 rounded-xl shadow-lg text-base font-bold z-30">
+                            👏
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tangalar, Ovoz va Menyu -->
+                <div class="flex items-center gap-1.5">
+                    <div class="glass-panel rounded-xl px-2.5 py-1.5 flex items-center gap-1 text-amber-400 font-extrabold text-xs sm:text-sm">
+                        <span>🪙</span>
+                        <span id="coin-count">150</span>
+                    </div>
+
+                    <button onclick="toggleSound()" title="Ovoz" class="game-btn glass-panel hover:bg-slate-800 text-white px-2.5 py-1.5 rounded-xl text-sm">
+                        <span id="sound-icon">🔊</span>
+                    </button>
+
+                    <button onclick="openMainMenu()" class="game-btn bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm">
+                        Menyu
+                    </button>
+                </div>
+            </header>
+
+            <!-- Navbat Ko'rsatkichi va Ogohlantirish Xabari (Taxta ustida emas, tepada!) -->
+            <div class="w-full flex flex-col items-center gap-1.5 px-3 pt-0.5">
+                <div id="turn-status-pill" class="px-4 py-1 rounded-full glass-panel border border-emerald-400/60 text-emerald-300 text-[11px] sm:text-xs font-extrabold tracking-wide shadow-md">
+                    SIZNING YURISHINGIZ (OQ)
+                </div>
+
+                <div id="toast-msg" class="hidden px-3.5 py-1 rounded-xl bg-amber-400 text-slate-950 font-extrabold text-[11px] sm:text-xs shadow-xl transition-all">
+                    ⚠️ Urish majburiy!
+                </div>
+            </div>
+        </div>
+
+        <!-- Pastki Boshqaruv Tugmalari + Yandex Banner -->
+        <footer class="w-full flex flex-col items-center gap-1.5 pointer-auto">
+            <!-- Onlayn rejimda tezkor reaksiyalar -->
+            <div id="quick-chat-bar" class="hidden items-center gap-2 glass-panel px-3 py-1 rounded-2xl">
+                <span class="text-[10px] text-slate-400 font-semibold">Reaksiya:</span>
+                <button onclick="sendQuickEmoji('👋')" class="hover:scale-125 transition px-1 text-base">👋</button>
+                <button onclick="sendQuickEmoji('🤔')" class="hover:scale-125 transition px-1 text-base">🤔</button>
+                <button onclick="sendQuickEmoji('🔥')" class="hover:scale-125 transition px-1 text-base">🔥</button>
+                <button onclick="sendQuickEmoji('👏')" class="hover:scale-125 transition px-1 text-base">👏</button>
+            </div>
+
+            <!-- 3 ta Katta Qulay Tugma -->
+            <div class="w-full max-w-lg grid grid-cols-3 gap-2 px-2.5 pb-1">
+                <!-- 1. Maslahat (1-marta bepul, keyin reklama) -->
+                <button onclick="triggerHint()" class="game-btn bg-gradient-to-b from-emerald-500 to-emerald-600 hover:from-emerald-400 hover:to-emerald-500 text-white font-extrabold py-2 px-1.5 rounded-2xl text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5">
+                    <div class="flex items-center gap-1">
+                        <span>💡</span>
+                        <span>Maslahat</span>
+                    </div>
+                    <span id="hint-badge" class="bg-amber-300 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-extrabold">BEPUL</span>
+                </button>
+
+                <!-- 2. Ortga qaytarish (Yandex Rewarded Video) -->
+                <button onclick="triggerRewardedUndo()" class="game-btn bg-gradient-to-b from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold py-2 px-1.5 rounded-2xl text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5">
+                    <div class="flex items-center gap-1">
+                        <span>↩️</span>
+                        <span>Ortga</span>
+                    </div>
+                    <span class="bg-black/25 text-white text-[9px] px-1.5 py-0.2 rounded font-extrabold">REKLAMA</span>
+                </button>
+
+                <!-- 3. 3 xil Kamera Rejimi Tugmasi -->
+                <button onclick="cycleCameraMode()" class="game-btn glass-panel hover:bg-slate-800 text-white font-extrabold py-2 px-1.5 rounded-2xl text-xs sm:text-sm flex flex-col items-center justify-center gap-0.5 border border-sky-400/50">
+                    <div class="flex items-center gap-1">
+                        <span>🎥</span>
+                        <span>Kamera</span>
+                    </div>
+                    <span id="camera-mode-badge" class="bg-sky-500/25 text-sky-300 text-[9px] px-1.5 py-0.2 rounded font-extrabold">STANDART</span>
+                </button>
+            </div>
+
+            <!-- Yandex Games Sticky Banner -->
+            <div id="sticky-banner-space">
+                <span class="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">
+                    Yandex Games Reklama Banneri
+                </span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- ASOSIY MENYU MODALI -->
+    <div id="main-menu-modal" class="fixed inset-0 z-30 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+        <div class="glass-panel w-full max-w-md rounded-3xl p-5 sm:p-6 border border-slate-700/80 shadow-2xl flex flex-col gap-4 my-auto">
+            
+            <div class="flex items-center justify-between">
+                <span id="yandex-status-badge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                    ● Yandex SDK: Tayyor
+                </span>
+                <span class="text-xs text-slate-400 font-semibold">Rus Shashkasi 3D</span>
+            </div>
+
+            <div class="text-center">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-600 shadow-lg mb-2 text-3xl">
+                    👑
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">3D SHASHKA</h1>
+                <p class="text-slate-300 text-xs sm:text-sm mt-0.5">To'liq ekran ko'rinish • 3 xil kamera burchagi</p>
+            </div>
+
+            <!-- Bot Darajalari -->
+            <div class="flex flex-col gap-2">
+                <div class="text-xs font-bold text-slate-400 uppercase tracking-wider px-1">Kompyuter (Bot) bilan o'yin:</div>
+                
+                <button onclick="startGame('ai_easy')" class="game-btn w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <span class="text-xl">🌱</span>
+                        <div class="text-left">
+                            <div>Oson daraja</div>
+                            <div class="text-[11px] font-normal text-emerald-100">Yangi boshlovchilar uchun qulay</div>
+                        </div>
+                    </div>
+                    <span class="bg-white/20 px-2.5 py-1 rounded-lg text-xs">BOSHLASH</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <button onclick="startGame('ai_medium')" class="game-btn py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-sky-500/40 text-white font-bold text-sm flex flex-col items-center gap-0.5">
+                        <span class="text-xl">⚖️</span>
+                        <span class="text-sky-300">O'rtacha</span>
+                        <span class="text-[10px] text-slate-400 font-normal">Muvozanatli</span>
+                    </button>
+                    <button onclick="startGame('ai_hard')" class="game-btn py-3 px-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-amber-500/50 text-white font-bold text-sm flex flex-col items-center gap-0.5">
+                        <span class="text-xl">🧠</span>
+                        <span class="text-amber-300">Qiyin</span>
+                        <span class="text-[10px] text-slate-400 font-normal">Aqlli taktika</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Do'st bilan va Onlayn -->
+            <div class="grid grid-cols-2 gap-2.5 pt-1 border-t border-slate-800">
+                <button onclick="startGame('local')" class="game-btn py-3 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">👥</span>
+                    <span>2 Kishilik</span>
+                </button>
+
+                <button onclick="openOnlineLobby()" class="game-btn py-3 px-3 rounded-2xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center gap-1">
+                    <span class="text-xl">🌍</span>
+                    <span>Onlayn O'yin</span>
+                </button>
+            </div>
+
+            <!-- Taxta Dizayni -->
+            <div class="bg-slate-900/90 p-2.5 rounded-2xl border border-slate-800 flex items-center justify-between gap-2">
+                <span class="text-xs text-slate-400 font-semibold pl-1">Taxta rangi:</span>
+                <div class="flex gap-1.5">
+                    <button onclick="changeBoardTheme('wood')" id="theme-wood-btn" class="py-1.5 px-3 rounded-xl bg-amber-600/30 border border-amber-400 text-amber-200 text-xs font-bold">
+                        🪵 Yog'och
+                    </button>
+                    <button onclick="changeBoardTheme('emerald')" id="theme-emerald-btn" class="py-1.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold">
+                        💎 Zumrad
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ONLAYN QIDIRUV MODALI -->
+    <div id="online-modal" class="hidden fixed inset-0 z-40 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-6 border border-emerald-500/40 text-center flex flex-col gap-4">
+            <div class="flex justify-between items-center">
+                <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                    Onlayn: <span id="online-players-count">1,482</span> o'yinchi
+                </span>
+                <button onclick="closeOnlineLobby()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+            </div>
+
+            <h2 class="text-xl font-extrabold text-white">Onlayn Raqib Qidirish</h2>
+
+            <div class="py-4 flex flex-col items-center gap-3">
+                <div class="w-14 h-14 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin"></div>
+                <p id="matchmaking-status" class="text-sm text-slate-300 font-medium">Munosib raqib qidirilmoqda...</p>
+            </div>
+
+            <div class="bg-slate-900/90 p-3.5 rounded-2xl border border-slate-700 flex flex-col gap-2">
+                <div class="text-xs text-slate-400">Do'stingiz uchun xona kodi:</div>
+                <div class="flex items-center gap-2">
+                    <input id="room-code-input" type="text" readonly value="UZ-8492" class="w-full bg-slate-800 text-center font-mono font-bold text-amber-300 py-2 rounded-xl border border-slate-600 text-sm">
+                    <button onclick="copyRoomCode()" class="game-btn bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap">
+                        Nusxalash
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- O'YIN TUGADI MODALI -->
+    <div id="gameover-modal" class="hidden fixed inset-0 z-40 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="glass-panel w-full max-w-sm rounded-3xl p-6 border border-amber-500/40 text-center flex flex-col gap-4 shadow-2xl">
+            <div id="gameover-icon" class="text-5xl mx-auto">🏆</div>
+            <h2 id="gameover-title" class="text-2xl font-extrabold text-white">G'alaba!</h2>
+            <p id="gameover-desc" class="text-sm text-slate-300">Siz raqibning barcha donalarini yutib oldingiz!</p>
+            
+            <div class="bg-slate-900/80 rounded-2xl p-3 flex justify-around border border-slate-800">
+                <div>
+                    <div class="text-[11px] text-slate-400">Mukofot</div>
+                    <div class="text-amber-400 font-extrabold text-base" id="reward-coins">+50 🪙</div>
+                </div>
+                <div class="w-px bg-slate-700"></div>
+                <div>
+                    <div class="text-[11px] text-slate-400">Reyting</div>
+                    <div class="text-emerald-400 font-extrabold text-base" id="reward-elo">+18 ELO</div>
+                </div>
+            </div>
+
+            <button onclick="restartWithInterstitialAd()" class="game-btn w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-green-600 text-white font-extrabold text-base">
+                🔄 Yana O'ynash
+            </button>
+            <button onclick="openMainMenu()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+                Asosiy Menyuga Qaytish
+            </button>
+        </div>
+    </div>
+
+    <!-- YANDEX REKLAMA SIMULYATORI -->
+    <div id="ad-simulator-overlay" class="hidden fixed inset-0 z-50 bg-black/95 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-sm w-full glass-panel rounded-3xl p-6 border border-amber-400/50 flex flex-col items-center gap-4">
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 text-amber-300 text-xs font-bold uppercase tracking-wider">
+                Yandex Reklama Bloki
+            </span>
+            <div class="text-4xl">📺</div>
+            <h3 id="ad-sim-title" class="text-lg font-extrabold text-white">Reklama namoyish etilmoqda...</h3>
+            <p class="text-xs text-slate-300">
+                Yandex Games platformasida bu yerda haqiqiy reklama ko'rsatiladi.
+            </p>
+            <div class="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+                <div id="ad-progress-bar" class="bg-amber-400 h-full w-0 transition-all duration-300"></div>
+            </div>
+            <div id="ad-timer-text" class="text-xs font-bold text-amber-300">2 soniya qoldi...</div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 1. YANDEX GAMES SDK INTEGRATSIYASI VA REKLAMA BOSHQARUVI
+         * ============================================================================
+         */
+        let ysdk = null;
+        let isYandexEnv = false;
+
+        async function initYandexSDK() {
+            const badge = document.getElementById('yandex-status-badge');
+            try {
+                if (typeof YaGames !== 'undefined') {
+                    ysdk = await YaGames.init();
+                    isYandexEnv = true;
+                    badge.textContent = "● Yandex SDK: Faol";
+                    badge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30";
+                    if (ysdk.features && ysdk.features.LoadingAPI) {
+                        ysdk.features.LoadingAPI.ready();
+                    }
+                    showYandexStickyBanner();
+                } else {
+                    throw new Error("Local");
+                }
+            } catch (e) {
+                badge.textContent = "● Yandex SDK: Tayyor";
+                badge.className = "text-[11px] font-semibold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30";
+            }
+        }
+
+        function showYandexStickyBanner() {
+            if (!ysdk || !ysdk.adv) return;
+            try {
+                ysdk.adv.getBannerAdvStatus().then(({ stickyAdvIsShowing }) => {
+                    if (stickyAdvIsShowing) {
+                        document.getElementById('sticky-banner-space').style.display = 'none';
+                    } else {
+                        ysdk.adv.showBannerAdv();
+                    }
+                });
+            } catch (err) {}
+        }
+
+        function notifyGameplayStart() {
+            if (ysdk && ysdk.features && ysdk.features.GameplayAPI) {
+                ysdk.features.GameplayAPI.start();
+            }
+        }
+        function notifyGameplayStop() {
+            if (ysdk && ysdk.features && ysdk.features.GameplayAPI) {
+                ysdk.features.GameplayAPI.stop();
+            }
+        }
+
+        function showInterstitialAd(onComplete) {
+            notifyGameplayStop();
+            if (isYandexEnv && ysdk && ysdk.adv) {
+                ysdk.adv.showFullscreenAdv({
+                    callbacks: {
+                        onClose: () => { notifyGameplayStart(); if (onComplete) onComplete(); },
+                        onError: () => { notifyGameplayStart(); if (onComplete) onComplete(); }
+                    }
+                });
+            } else {
+                runSimulatedAd("O'yinlararo reklama (Interstitial)", 2, () => {
+                    if (onComplete) onComplete();
+                });
+            }
+        }
+
+        function showRewardedAd(rewardCallback) {
+            notifyGameplayStop();
+            if (isYandexEnv && ysdk && ysdk.adv) {
+                ysdk.adv.showRewardedVideo({
+                    callbacks: {
+                        onRewarded: () => { if (rewardCallback) rewardCallback(); },
+                        onClose: () => { notifyGameplayStart(); },
+                        onError: () => {
+                            notifyGameplayStart();
+                            showToast("Reklama hozircha mavjud emas");
+                        }
+                    }
+                });
+            } else {
+                runSimulatedAd("Mukofotli Video Reklama", 2, () => {
+                    if (rewardCallback) rewardCallback();
+                });
+            }
+        }
+
+        function runSimulatedAd(title, seconds, callback) {
+            const overlay = document.getElementById('ad-simulator-overlay');
+            const bar = document.getElementById('ad-progress-bar');
+            const timerTxt = document.getElementById('ad-timer-text');
+            document.getElementById('ad-sim-title').textContent = title;
+            
+            overlay.classList.remove('hidden');
+            bar.style.width = '0%';
+            let left = seconds;
+            timerTxt.textContent = `${left} soniya qoldi...`;
+
+            setTimeout(() => { bar.style.width = '100%'; }, 50);
+
+            const interval = setInterval(() => {
+                left--;
+                if (left > 0) {
+                    timerTxt.textContent = `${left} soniya qoldi...`;
+                } else {
+                    clearInterval(interval);
+                    overlay.classList.add('hidden');
+                    if (callback) callback();
+                }
+            }, 1000);
+        }
+
+        /**
+         * ============================================================================
+         * 2. WEB AUDIO API (OVOZ EFFEKTLARI)
+         * ============================================================================
+         */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'select') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    gain.gain.setValueAtTime(0.14, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                    osc.start(now);
+                    osc.stop(now + 0.05);
+                } else if (type === 'move') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(215, now);
+                    osc.frequency.exponentialRampToValueAtTime(75, now + 0.09);
+                    gain.gain.setValueAtTime(0.35, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+                    osc.start(now);
+                    osc.stop(now + 0.09);
+                } else if (type === 'capture') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(450, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.16);
+                    gain.gain.setValueAtTime(0.45, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+                    osc.start(now);
+                    osc.stop(now + 0.16);
+                } else if (type === 'king') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.08);
+                    osc.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'win') {
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const o = audioCtx.createOscillator();
+                        const g = audioCtx.createGain();
+                        o.connect(g);
+                        g.connect(audioCtx.destination);
+                        o.type = 'triangle';
+                        o.frequency.setValueAtTime(freq, now + idx * 0.12);
+                        g.gain.setValueAtTime(0.25, now + idx * 0.12);
+                        g.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.12 + 0.3);
+                        o.start(now + idx * 0.12);
+                        o.stop(now + idx * 0.12 + 0.3);
+                    });
+                }
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+        }
+
+        /**
+         * ============================================================================
+         * 3. THREE.JS 3D SAHNA VA 3 XIL AVTO-MOSLASHUVCHAN KAMERA REJIMI
+         * ============================================================================
+         */
+        let scene, camera, renderer, controls;
+        let boardGroup, piecesGroup, highlightsGroup, hitboxesGroup;
+        let pieceMeshes = {};
+        let raycaster = new THREE.Raycaster();
+        let pointerDownPos = { x: 0, y: 0 };
+        let mouse = new THREE.Vector2();
+        let currentTheme = 'wood';
+        let clock = new THREE.Clock();
+
+        const BOARD_SIZE = 8;
+        const TILE_SIZE = 1.1;
+        const BOARD_OFFSET = (BOARD_SIZE * TILE_SIZE) / 2 - TILE_SIZE / 2;
+        const TOTAL_BOARD_SPAN = BOARD_SIZE * TILE_SIZE + 0.85; // Tashqi ramka bilan jami eni (~9.65)
+
+        // 3 xil Kamera Rejimi:
+        // 0: STANDART (54° qiya 3D burchak, 4 tomoni to'liq sig'adi)
+        // 1: TEPADAN (86° deyarli tik tepadan, barcha 4 tomoni va 64 katagi bemalol ko'rinadi)
+        // 2: YAQIN (42° yaqinroq 3D ko'rinish)
+        const CAMERA_PRESETS = [
+            { id: 'standard', label: 'STANDART', toast: '🎥 Kamera: Standart (To‘liq 3D)', tiltDeg: 54, paddingFactor: 1.16 },
+            { id: 'topdown',  label: 'TEPADAN',  toast: '🦅 Kamera: Tepadan (4 tomoni to‘liq)', tiltDeg: 86, paddingFactor: 1.12 },
+            { id: 'closeup',  label: 'YAQIN',    toast: '🔍 Kamera: Yaqinroq 3D ko‘rinish', tiltDeg: 42, paddingFactor: 0.94 }
+        ];
+        let currentCamPresetIndex = 0;
+        let targetCameraPos = new THREE.Vector3(0, 12, 8);
+        let isCameraTransitioning = false;
+
+        const THEMES = {
+            wood: {
+                lightTile: 0xf5deb3,
+                darkTile: 0x784418,
+                frame: 0x3b1f08,
+                whitePiece: 0xfffaf0,
+                blackPiece: 0x1e242b
+            },
+            emerald: {
+                lightTile: 0xe2e8f0,
+                darkTile: 0x065f46,
+                frame: 0x022c22,
+                whitePiece: 0xf8fafc,
+                blackPiece: 0x0f172a
+            }
+        };
+
+        // Ekran eni va bo'yiga qarab taxtaning 4 tomoni kesilmasligi uchun aniq masofani hisoblash
+        function computeResponsiveCameraPosition(presetIndex) {
+            const preset = CAMERA_PRESETS[presetIndex];
+            const aspect = window.innerWidth / window.innerHeight;
+            const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+            const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * aspect);
+
+            // Taxta eni ekranning gorizontal va vertikal chegarasiga sig'ishi uchun minimal masofa
+            const requiredHalfWidth = (TOTAL_BOARD_SPAN * preset.paddingFactor) / 2;
+            const distForWidth = requiredHalfWidth / Math.tan(hFovRad / 2);
+            const distForHeight = requiredHalfWidth / Math.tan(vFovRad / 2);
+
+            // Portret ekranda distForWidth kattaroq bo'ladi va 4 tomoni kesilmasligini kafolatlaydi
+            const distance = Math.max(distForWidth, distForHeight);
+
+            const tiltRad = THREE.MathUtils.degToRad(preset.tiltDeg);
+            const y = Math.sin(tiltRad) * distance;
+            const z = Math.cos(tiltRad) * distance;
+
+            return new THREE.Vector3(0, y, z);
+        }
+
+        function applyCameraPreset(presetIndex, instant = false) {
+            currentCamPresetIndex = presetIndex;
+            const preset = CAMERA_PRESETS[presetIndex];
+            document.getElementById('camera-mode-badge').textContent = preset.label;
+
+            const newPos = computeResponsiveCameraPosition(presetIndex);
+            targetCameraPos.copy(newPos);
+
+            if (instant) {
+                camera.position.copy(newPos);
+                controls.target.set(0, 0, 0);
+                controls.update();
+                isCameraTransitioning = false;
+            } else {
+                isCameraTransitioning = true;
+            }
+        }
+
+        function cycleCameraMode() {
+            const nextIndex = (currentCamPresetIndex + 1) % CAMERA_PRESETS.length;
+            applyCameraPreset(nextIndex, false);
+            showToast(CAMERA_PRESETS[nextIndex].toast);
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            scene = new THREE.Scene();
+
+            const aspect = window.innerWidth / window.innerHeight;
+            camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 120);
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // OrbitControls: Foydalanuvchi burishi mumkin, lekin taxta ag'darilmaydi
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.rotateSpeed = 0.45;
+            controls.minPolarAngle = 0.05; // Tepadan 90° gacha ruxsat
+            controls.maxPolarAngle = Math.PI / 2.25;
+            controls.minDistance = 6;
+            controls.maxDistance = 30;
+            controls.enablePan = false;
+            controls.target.set(0, 0, 0);
+
+            // Agar foydalanuvchi o'zi barmoq bilan kamerani aylantirsa, avtomatik o'tishni to'xtatamiz
+            controls.addEventListener('start', () => {
+                isCameraTransitioning = false;
+            });
+
+            // Yorug'liklar
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.68);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xfff6e5, 0.85);
+            dirLight.position.set(5, 16, 7);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 1024;
+            dirLight.shadow.mapSize.height = 1024;
+            const d = 6.5;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            scene.add(dirLight);
+
+            boardGroup = new THREE.Group();
+            piecesGroup = new THREE.Group();
+            highlightsGroup = new THREE.Group();
+            hitboxesGroup = new THREE.Group();
+
+            scene.add(boardGroup);
+            scene.add(piecesGroup);
+            scene.add(highlightsGroup);
+            scene.add(hitboxesGroup);
+
+            buildBoard();
+            applyCameraPreset(0, true);
+
+            window.addEventListener('resize', onWindowResize);
+            renderer.domElement.addEventListener('pointerdown', (e) => {
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+            });
+            renderer.domElement.addEventListener('pointerup', onPointerUp);
+        }
+
+        function buildBoard() {
+            while (boardGroup.children.length > 0) boardGroup.remove(boardGroup.children[0]);
+            while (hitboxesGroup.children.length > 0) hitboxesGroup.remove(hitboxesGroup.children[0]);
+
+            const theme = THEMES[currentTheme];
+
+            // Yog'och tashqi ramka (4 tomoni aniq ko'rinadigan chiroyli chegara)
+            const frameWidth = BOARD_SIZE * TILE_SIZE + 0.72;
+            const frameGeo = new THREE.BoxGeometry(frameWidth, 0.44, frameWidth);
+            const frameMat = new THREE.MeshStandardMaterial({
+                color: theme.frame,
+                roughness: 0.42,
+                metalness: 0.1
+            });
+            const frameMesh = new THREE.Mesh(frameGeo, frameMat);
+            frameMesh.position.y = -0.24;
+            frameMesh.receiveShadow = true;
+            boardGroup.add(frameMesh);
+
+            // Oltin ingichka hoshiya (ramka ichida)
+            const trimWidth = BOARD_SIZE * TILE_SIZE + 0.12;
+            const trimGeo = new THREE.BoxGeometry(trimWidth, 0.14, trimWidth);
+            const trimMat = new THREE.MeshStandardMaterial({
+                color: 0xd97706,
+                roughness: 0.35,
+                metalness: 0.5
+            });
+            const trimMesh = new THREE.Mesh(trimGeo, trimMat);
+            trimMesh.position.y = -0.02;
+            boardGroup.add(trimMesh);
+
+            // 8x8 Katakchalar va Keng Hitboxlar
+            const tileGeo = new THREE.BoxGeometry(TILE_SIZE, 0.12, TILE_SIZE);
+            const hitboxGeo = new THREE.BoxGeometry(TILE_SIZE * 1.06, 0.65, TILE_SIZE * 1.06);
+            const hitboxMat = new THREE.MeshBasicMaterial({ visible: false });
+
+            const lightMat = new THREE.MeshStandardMaterial({ color: theme.lightTile, roughness: 0.48 });
+            const darkMat = new THREE.MeshStandardMaterial({ color: theme.darkTile, roughness: 0.52 });
+
+            for (let r = 0; r < BOARD_SIZE; r++) {
+                for (let c = 0; c < BOARD_SIZE; c++) {
+                    const isDark = (r + c) % 2 === 1;
+                    const pos = boardToWorld(r, c);
+
+                    const tile = new THREE.Mesh(tileGeo, isDark ? darkMat : lightMat);
+                    tile.position.set(pos.x, 0.01, pos.z);
+                    tile.receiveShadow = true;
+                    boardGroup.add(tile);
+
+                    const hitbox = new THREE.Mesh(hitboxGeo, hitboxMat);
+                    hitbox.position.set(pos.x, 0.25, pos.z);
+                    hitbox.userData = { row: r, col: c };
+                    hitboxesGroup.add(hitbox);
+                }
+            }
+        }
+
+        function changeBoardTheme(themeName) {
+            currentTheme = themeName;
+            document.getElementById('theme-wood-btn').className = themeName === 'wood'
+                ? "py-1.5 px-3 rounded-xl bg-amber-600/30 border border-amber-400 text-amber-200 text-xs font-bold"
+                : "py-1.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold";
+            document.getElementById('theme-emerald-btn').className = themeName === 'emerald'
+                ? "py-1.5 px-3 rounded-xl bg-emerald-600/30 border border-emerald-400 text-emerald-200 text-xs font-bold"
+                : "py-1.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-xs font-bold";
+            
+            buildBoard();
+            sync3DPieces();
+        }
+
+        function boardToWorld(row, col) {
+            return {
+                x: col * TILE_SIZE - BOARD_OFFSET,
+                z: row * TILE_SIZE - BOARD_OFFSET
+            };
+        }
+
+        function createPieceMesh(piece) {
+            const theme = THEMES[currentTheme];
+            const group = new THREE.Group();
+            const isWhite = piece.player === 1;
+            const mainColor = isWhite ? theme.whitePiece : theme.blackPiece;
+            const ringColor = isWhite ? 0xd97706 : 0x64748b;
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: mainColor,
+                roughness: 0.28,
+                metalness: 0.12
+            });
+            const accentMat = new THREE.MeshStandardMaterial({
+                color: ringColor,
+                roughness: 0.35,
+                metalness: 0.4
+            });
+
+            const baseGeo = new THREE.CylinderGeometry(0.42, 0.45, 0.20, 32);
+            const baseMesh = new THREE.Mesh(baseGeo, mat);
+            baseMesh.position.y = 0.17;
+            baseMesh.castShadow = true;
+            baseMesh.receiveShadow = true;
+            group.add(baseMesh);
+
+            const torusGeo = new THREE.TorusGeometry(0.29, 0.028, 12, 32);
+            const torusMesh = new THREE.Mesh(torusGeo, accentMat);
+            torusMesh.rotation.x = Math.PI / 2;
+            torusMesh.position.y = 0.275;
+            group.add(torusMesh);
+
+            if (piece.isKing) {
+                const topGeo = new THREE.CylinderGeometry(0.36, 0.39, 0.16, 32);
+                const topMesh = new THREE.Mesh(topGeo, mat);
+                topMesh.position.y = 0.35;
+                topMesh.castShadow = true;
+                group.add(topMesh);
+
+                const crownGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.09, 16);
+                const crownMat = new THREE.MeshStandardMaterial({
+                    color: 0xfbbf24,
+                    roughness: 0.2,
+                    metalness: 0.85
+                });
+                const crownMesh = new THREE.Mesh(crownGeo, crownMat);
+                crownMesh.position.y = 0.46;
+                group.add(crownMesh);
+            }
+
+            return group;
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            applyCameraPreset(currentCamPresetIndex, true);
+        }
+
+        /**
+         * ============================================================================
+         * 4. RUS SHASHKASI MANTIQI VA QOIDALARI (8x8)
+         * ============================================================================
+         */
+        let boardState = [];
+        let currentTurn = 1;
+        let selectedPiece = null;
+        let validMoves = [];
+        let mandatoryChainPiece = null;
+        let gameMode = 'ai_medium';
+        let isGameOver = false;
+        let isAnimating = false;
+        let moveHistory = [];
+        let playerCoins = 150;
+        let freeHintAvailable = true;
+
+        function startGame(mode) {
+            gameMode = mode;
+            isGameOver = false;
+            currentTurn = 1;
+            selectedPiece = null;
+            validMoves = [];
+            mandatoryChainPiece = null;
+            moveHistory = [];
+            freeHintAvailable = true;
+
+            const hintBadge = document.getElementById('hint-badge');
+            hintBadge.textContent = "BEPUL";
+            hintBadge.className = "bg-amber-300 text-slate-950 text-[9px] px-1.5 py-0.2 rounded font-extrabold";
+
+            document.getElementById('main-menu-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            document.getElementById('online-modal').classList.add('hidden');
+
+            const p2NameEl = document.getElementById('p2-name');
+            const p2PingEl = document.getElementById('p2-ping');
+            const quickChat = document.getElementById('quick-chat-bar');
+
+            if (mode === 'online') {
+                const uzNames = ["Sardor_UZ", "Jasur_99", "Shoxrux_Pro", "Bekzod_Tash", "Aziz_King", "Dilshod_01"];
+                p2NameEl.textContent = uzNames[Math.floor(Math.random() * uzNames.length)];
+                p2PingEl.textContent = (24 + Math.floor(Math.random() * 35)) + "ms";
+                p2PingEl.classList.remove('hidden');
+                quickChat.classList.remove('hidden');
+                quickChat.classList.add('flex');
+            } else if (mode === 'ai_easy') {
+                p2NameEl.textContent = "Bot (Oson)";
+                p2PingEl.classList.add('hidden');
+                quickChat.classList.add('hidden');
+            } else if (mode === 'ai_medium') {
+                p2NameEl.textContent = "Bot (O'rtacha)";
+                p2PingEl.classList.add('hidden');
+                quickChat.classList.add('hidden');
+            } else if (mode === 'ai_hard') {
+                p2NameEl.textContent = "Bot (Qiyin)";
+                p2PingEl.classList.add('hidden');
+                quickChat.classList.add('hidden');
+            } else {
+                p2NameEl.textContent = "2-O'yinchi";
+                p2PingEl.classList.add('hidden');
+                quickChat.classList.add('hidden');
+            }
+
+            boardState = Array.from({ length: 8 }, () => Array(8).fill(null));
+            let idCounter = 1;
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if ((r + c) % 2 === 1) {
+                        if (r < 3) {
+                            boardState[r][c] = { id: idCounter++, player: 2, isKing: false };
+                        } else if (r > 4) {
+                            boardState[r][c] = { id: idCounter++, player: 1, isKing: false };
+                        }
+                    }
+                }
+            }
+
+            applyCameraPreset(currentCamPresetIndex, false);
+            sync3DPieces();
+            updateHUD();
+            notifyGameplayStart();
+        }
+
+        function sync3DPieces() {
+            while (piecesGroup.children.length > 0) {
+                piecesGroup.remove(piecesGroup.children[0]);
+            }
+            pieceMeshes = {};
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    const p = boardState[r][c];
+                    if (p) {
+                        const mesh = createPieceMesh(p);
+                        const pos = boardToWorld(r, c);
+                        mesh.position.set(pos.x, 0, pos.z);
+                        piecesGroup.add(mesh);
+                        pieceMeshes[p.id] = mesh;
+                    }
+                }
+            }
+            clearHighlights();
+        }
+
+        function getAllValidMovesForPlayer(player, specificPiecePos = null) {
+            let captures = [];
+            let normalMoves = [];
+
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 8; c++) {
+                    if (specificPiecePos && (specificPiecePos.r !== r || specificPiecePos.c !== c)) continue;
+                    const p = boardState[r][c];
+                    if (!p || p.player !== player) continue;
+
+                    const pieceMoves = getMovesForPiece(r, c, p);
+                    pieceMoves.forEach(m => {
+                        if (m.captured) captures.push(m);
+                        else normalMoves.push(m);
+                    });
+                }
+            }
+
+            return captures.length > 0 ? captures : normalMoves;
+        }
+
+        function getMovesForPiece(r, c, piece) {
+            const moves = [];
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+
+            if (!piece.isKing) {
+                dirs.forEach(([dr, dc]) => {
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    const jr = r + dr * 2;
+                    const jc = c + dc * 2;
+
+                    if (inBounds(jr, jc) && boardState[nr][nc] && boardState[nr][nc].player !== piece.player && !boardState[jr][jc]) {
+                        moves.push({
+                            from: { r, c },
+                            to: { r: jr, c: jc },
+                            captured: { r: nr, c: nc }
+                        });
+                    }
+
+                    const forwardDir = piece.player === 1 ? -1 : 1;
+                    if (dr === forwardDir && inBounds(nr, nc) && !boardState[nr][nc]) {
+                        moves.push({
+                            from: { r, c },
+                            to: { r: nr, c: nc },
+                            captured: null
+                        });
+                    }
+                });
+            } else {
+                dirs.forEach(([dr, dc]) => {
+                    let step = 1;
+                    let foundEnemy = null;
+
+                    while (true) {
+                        const nr = r + dr * step;
+                        const nc = c + dc * step;
+                        if (!inBounds(nr, nc)) break;
+
+                        const cell = boardState[nr][nc];
+                        if (!cell) {
+                            if (!foundEnemy) {
+                                moves.push({ from: { r, c }, to: { r: nr, c: nc }, captured: null });
+                            } else {
+                                moves.push({ from: { r, c }, to: { r: nr, c: nc }, captured: foundEnemy });
+                            }
+                        } else if (cell.player === piece.player) {
+                            break;
+                        } else {
+                            if (foundEnemy) break;
+                            foundEnemy = { r: nr, c: nc };
+                        }
+                        step++;
+                    }
+                });
+            }
+
+            return moves;
+        }
+
+        function inBounds(r, c) {
+            return r >= 0 && r < 8 && c >= 0 && c < 8;
+        }
+
+        function onPointerUp(event) {
+            if (isGameOver || isAnimating) return;
+            if (currentTurn === 2 && gameMode !== 'local') return;
+
+            const dx = event.clientX - pointerDownPos.x;
+            const dy = event.clientY - pointerDownPos.y;
+            if (Math.hypot(dx, dy) > 12) return;
+
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(hitboxesGroup.children, false);
+
+            if (intersects.length > 0) {
+                const { row, col } = intersects[0].object.userData;
+                handleTileOrPieceClick(row, col);
+            }
+        }
+
+        function handleTileOrPieceClick(r, c) {
+            const clickedPiece = boardState[r][c];
+            const allAllowed = getAllValidMovesForPlayer(currentTurn, mandatoryChainPiece);
+
+            if (clickedPiece && clickedPiece.player === currentTurn) {
+                if (mandatoryChainPiece && (mandatoryChainPiece.r !== r || mandatoryChainPiece.c !== c)) {
+                    showToast("⚠️ Shu dona bilan urishni davom ettiring!");
+                    return;
+                }
+
+                const pieceMoves = allAllowed.filter(m => m.from.r === r && m.from.c === c);
+                if (pieceMoves.length === 0) {
+                    const hasMandatory = allAllowed.some(m => m.captured !== null);
+                    if (hasMandatory) {
+                        showToast("⚠️ Urish majburiy! Belgilangan donani tanlang.");
+                        highlightMandatoryPieces(allAllowed);
+                    } else {
+                        showToast("Bu donada yurish yo'q");
+                    }
+                    return;
+                }
+
+                playSound('select');
+                selectedPiece = { r, c };
+                validMoves = pieceMoves;
+                renderHighlights();
+                return;
+            }
+
+            if (selectedPiece) {
+                const chosenMove = validMoves.find(m => m.to.r === r && m.to.c === c);
+                if (chosenMove) {
+                    executeMove(chosenMove);
+                }
+            }
+        }
+
+        function highlightMandatoryPieces(mandatoryMoves) {
+            clearHighlights();
+            const uniqueStarts = new Map();
+            mandatoryMoves.forEach(m => {
+                uniqueStarts.set(`${m.from.r},${m.from.c}`, m.from);
+            });
+            uniqueStarts.forEach(pos => {
+                const wPos = boardToWorld(pos.r, pos.c);
+                const ringGeo = new THREE.RingGeometry(0.43, 0.54, 32);
+                const ringMat = new THREE.MeshBasicMaterial({ color: 0xf97316, side: THREE.DoubleSide });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(wPos.x, 0.09, wPos.z);
+                highlightsGroup.add(ring);
+                pulsingRings.push(ring);
+            });
+        }
+
+        function executeMove(move) {
+            isAnimating = true;
+            clearHighlights();
+            saveStateToHistory();
+
+            const piece = boardState[move.from.r][move.from.c];
+            const mesh = pieceMeshes[piece.id];
+            const targetWorld = boardToWorld(move.to.r, move.to.c);
+
+            const startPos = mesh.position.clone();
+            const duration = 230;
+            const startTime = performance.now();
+
+            function animateStep(now) {
+                const elapsed = now - startTime;
+                const t = Math.min(elapsed / duration, 1);
+                const ease = 1 - Math.pow(1 - t, 3);
+
+                mesh.position.x = startPos.x + (targetWorld.x - startPos.x) * ease;
+                mesh.position.z = startPos.z + (targetWorld.z - startPos.z) * ease;
+                mesh.position.y = Math.sin(t * Math.PI) * 0.65;
+
+                if (t < 1) {
+                    requestAnimationFrame(animateStep);
+                } else {
+                    mesh.position.y = 0;
+                    finalizeMove(move, piece);
+                }
+            }
+            requestAnimationFrame(animateStep);
+        }
+
+        function finalizeMove(move, piece) {
+            boardState[move.from.r][move.from.c] = null;
+            boardState[move.to.r][move.to.c] = piece;
+
+            let wasCaptured = false;
+            if (move.captured) {
+                wasCaptured = true;
+                const capPiece = boardState[move.captured.r][move.captured.c];
+                if (capPiece && pieceMeshes[capPiece.id]) {
+                    piecesGroup.remove(pieceMeshes[capPiece.id]);
+                    delete pieceMeshes[capPiece.id];
+                }
+                boardState[move.captured.r][move.captured.c] = null;
+                playSound('capture');
+            } else {
+                playSound('move');
+            }
+
+            // Rus shashkasi qoidasi: oxirgi qatorga yetgan dona darhol Damka bo'ladi (hatto urish zanjiri o'rtasida ham!)
+            if (!piece.isKing) {
+                if ((piece.player === 1 && move.to.r === 0) || (piece.player === 2 && move.to.r === 7)) {
+                    piece.isKing = true;
+                    playSound('king');
+                    piecesGroup.remove(pieceMeshes[piece.id]);
+                    const newMesh = createPieceMesh(piece);
+                    const pos = boardToWorld(move.to.r, move.to.c);
+                    newMesh.position.set(pos.x, 0, pos.z);
+                    piecesGroup.add(newMesh);
+                    pieceMeshes[piece.id] = newMesh;
+                }
+            }
+
+            updateHUD();
+
+            if (wasCaptured) {
+                const nextCaptures = getMovesForPiece(move.to.r, move.to.c, piece).filter(m => m.captured !== null);
+                if (nextCaptures.length > 0) {
+                    mandatoryChainPiece = { r: move.to.r, c: move.to.c };
+                    selectedPiece = mandatoryChainPiece;
+                    validMoves = nextCaptures;
+                    isAnimating = false;
+
+                    if (currentTurn === 1 || gameMode === 'local') {
+                        renderHighlights();
+                        showToast("🔥 Yana urish imkoniyati bor!");
+                    } else {
+                        setTimeout(() => executeMove(nextCaptures[0]), 380);
+                    }
+                    return;
+                }
+            }
+
+            mandatoryChainPiece = null;
+            selectedPiece = null;
+            validMoves = [];
+            currentTurn = currentTurn === 1 ? 2 : 1;
+            isAnimating = false;
+            updateHUD();
+
+            const nextPlayerMoves = getAllValidMovesForPlayer(currentTurn);
+            if (nextPlayerMoves.length === 0) {
+                endGame(currentTurn === 1 ? 2 : 1);
+                return;
+            }
+
+            if (currentTurn === 2 && gameMode !== 'local') {
+                const delay = gameMode === 'online' ? (650 + Math.random() * 750) : 480;
+                setTimeout(makeAIMove, delay);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * 5. SUN'IY INTELLEKT (OSON, O'RTACHA, QIYIN)
+         * ============================================================================
+         */
+        function makeAIMove() {
+            if (isGameOver || currentTurn !== 2) return;
+            const moves = getAllValidMovesForPlayer(2, mandatoryChainPiece);
+            if (moves.length === 0) {
+                endGame(1);
+                return;
+            }
+
+            let chosenMove = moves[0];
+
+            if (gameMode === 'ai_easy') {
+                chosenMove = moves[Math.floor(Math.random() * moves.length)];
+            } else if (gameMode === 'ai_medium') {
+                if (Math.random() < 0.45) {
+                    chosenMove = moves[Math.floor(Math.random() * moves.length)];
+                } else {
+                    chosenMove = pickBestTacticalMove(moves, false);
+                }
+            } else {
+                chosenMove = pickBestTacticalMove(moves, true);
+            }
+
+            if (gameMode === 'online' && Math.random() < 0.22) {
+                const emojis = ['🤔', '🔥', '👏', '😎'];
+                triggerOpponentEmoji(emojis[Math.floor(Math.random() * emojis.length)]);
+            }
+
+            executeMove(chosenMove);
+        }
+
+        function pickBestTacticalMove(moves, avoidTraps) {
+            let bestScore = -9999;
+            let bestMove = moves[0];
+
+            moves.forEach(m => {
+                let score = Math.random() * 4;
+                if (m.captured) score += 30;
+                if (m.to.r === 7) score += 22;
+                if (m.to.c === 0 || m.to.c === 7) score += 6;
+                if (avoidTraps && isSquareThreatened(m.to.r, m.to.c, 2)) score -= 20;
+
+                if (score > bestScore) {
+                    bestScore = score;
+                    bestMove = m;
+                }
+            });
+            return bestMove;
+        }
+
+        function isSquareThreatened(r, c, myPlayer) {
+            const enemy = myPlayer === 1 ? 2 : 1;
+            const dirs = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+            for (let [dr, dc] of dirs) {
+                const er = r + dr, ec = c + dc;
+                const lr = r - dr, lc = c - dc;
+                if (inBounds(er, ec) && inBounds(lr, lc)) {
+                    if (boardState[er][ec] && boardState[er][ec].player === enemy && !boardState[lr][lc]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        /**
+         * ============================================================================
+         * 6. YORQIN KO'RSATKICHLAR, MASLAHAT VA ORTGA QAYTARISH
+         * ============================================================================
+         */
+        let pulsingRings = [];
+
+        function clearHighlights() {
+            while (highlightsGroup.children.length > 0) {
+                highlightsGroup.remove(highlightsGroup.children[0]);
+            }
+            pulsingRings = [];
+        }
+
+        function renderHighlights() {
+            clearHighlights();
+
+            if (selectedPiece) {
+                const selPos = boardToWorld(selectedPiece.r, selectedPiece.c);
+                const selGeo = new THREE.RingGeometry(0.41, 0.52, 32);
+                const selMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+                const selMesh = new THREE.Mesh(selGeo, selMat);
+                selMesh.rotation.x = -Math.PI / 2;
+                selMesh.position.set(selPos.x, 0.09, selPos.z);
+                highlightsGroup.add(selMesh);
+
+                const topRingGeo = new THREE.TorusGeometry(0.31, 0.032, 12, 32);
+                const topRing = new THREE.Mesh(topRingGeo, selMat);
+                topRing.rotation.x = Math.PI / 2;
+                topRing.position.set(selPos.x, 0.54, selPos.z);
+                highlightsGroup.add(topRing);
+                pulsingRings.push(topRing);
+            }
+
+            validMoves.forEach(m => {
+                const pos = boardToWorld(m.to.r, m.to.c);
+                const color = m.captured ? 0xf97316 : 0x22c55e;
+
+                const discGeo = new THREE.CircleGeometry(0.32, 32);
+                const discMat = new THREE.MeshBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 0.74,
+                    side: THREE.DoubleSide
+                });
+                const disc = new THREE.Mesh(discGeo, discMat);
+                disc.rotation.x = -Math.PI / 2;
+                disc.position.set(pos.x, 0.085, pos.z);
+                highlightsGroup.add(disc);
+
+                const ringGeo = new THREE.RingGeometry(0.36, 0.46, 32);
+                const ringMat = new THREE.MeshBasicMaterial({
+                    color: m.captured ? 0xfef08a : 0x86efac,
+                    side: THREE.DoubleSide
+                });
+                const ring = new THREE.Mesh(ringGeo, ringMat);
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.set(pos.x, 0.09, pos.z);
+                highlightsGroup.add(ring);
+                pulsingRings.push(ring);
+            });
+        }
+
+        function saveStateToHistory() {
+            const snapshot = boardState.map(row => row.map(cell => cell ? { ...cell } : null));
+            moveHistory.push({ board: snapshot, turn: currentTurn });
+            if (moveHistory.length > 10) moveHistory.shift();
+        }
+
+        function triggerRewardedUndo() {
+            if (isGameOver || isAnimating || moveHistory.length === 0) {
+                showToast("Ortga qaytarish uchun yurish yo'q!");
+                return;
+            }
+            showRewardedAd(() => {
+                let prev = moveHistory.pop();
+                while (prev && prev.turn !== 1 && gameMode !== 'local' && moveHistory.length > 0) {
+                    prev = moveHistory.pop();
+                }
+                if (prev) {
